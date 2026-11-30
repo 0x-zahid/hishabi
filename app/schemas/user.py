@@ -22,6 +22,7 @@ class UserOut(BaseModel):
     username: str
     email: str | None
     role_id: int | None
+    role_name: str | None = None
     is_active: bool
     created_at: datetime
 

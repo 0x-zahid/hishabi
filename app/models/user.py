@@ -46,6 +46,11 @@ class User(Base):
         "AuditLog", back_populates="user", lazy="raise"
     )
 
+    @property
+    def role_name(self) -> str | None:
+        """Lowercase name of the user's role, or None when it has no role."""
+        return self.role.name.lower() if self.role else None
+
     def __repr__(self) -> str:
         return f"<User id={self.id} username={self.username!r}>"
 

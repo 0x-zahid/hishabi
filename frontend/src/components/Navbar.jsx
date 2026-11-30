@@ -44,7 +44,7 @@ export default function Navbar() {
         </NavLink>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: '1rem' }}>
-          <span className="user-badge">{user?.role?.name || user?.username || 'Owner'}</span>
+          <span className="user-badge">{user?.role?.name || user?.username}</span>
           <button onClick={handleLogout} className="btn-logout" title="Log out">
             Log out
           </button>

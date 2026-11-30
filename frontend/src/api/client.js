@@ -40,7 +40,7 @@ export function getRoleName(user) {
 }
 
 export function isOwnerUser(user) {
-  return getRoleName(user) === 'owner' || user?.role_id === 1 || user?.username === 'owner';
+  return getRoleName(user) === 'owner';
 }
 
 /**
@@ -134,22 +134,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     });
-    // Check user profile to confirm role
+    // Fetch the profile; the server returns the role name, so no client-side
+    // guessing from role ids (which differ between databases).
     const profile = await apiRequest('/api/v1/users/me', {
       headers: { Authorization: `Bearer ${res.access_token}` },
     });
-    const ROLE_MAP = { 1: 'owner', 2: 'admin', 3: 'staff', 4: 'viewer' };
-    const roleName =
-      profile?.role?.name ||
-      ROLE_MAP[profile?.role_id] ||
-      (profile?.role_id === 1 ? 'owner' : (profile?.username === 'owner' ? 'owner' : 'owner'));
+    const roleName = (profile?.role_name || '').toLowerCase();
     const enrichedProfile = {
       ...profile,
       role_name: roleName,
-      role:
-        typeof profile?.role === 'object' && profile?.role !== null
-          ? profile.role
-          : { id: profile?.role_id || 1, name: roleName },
+      role: roleName ? { id: profile?.role_id, name: roleName } : null,
     };
     authStorage.setAuth(res.access_token, enrichedProfile);
     return enrichedProfile;
