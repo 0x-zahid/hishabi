@@ -54,3 +54,24 @@ export async function getSupplierPurchases(supplierId, params = {}) {
     `/api/v1/suppliers/${supplierId}/purchases${qs ? `?${qs}` : ''}`
   );
 }
+
+/**
+ * Record a purchase from a supplier.
+ *
+ * The server recomputes every line total and the purchase total, raises each
+ * product's stock and writes a stock movement and an audit row, all in one
+ * transaction. `total_amount` is left out so the server's sum is used.
+ */
+export async function createPurchase(payload) {
+  return apiRequest('/api/v1/purchases', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Get one purchase with its product lines.
+ */
+export async function getPurchase(purchaseId) {
+  return apiRequest(`/api/v1/purchases/${purchaseId}`);
+}
