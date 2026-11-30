@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, authStorage } from '../api/client';
+import { api, authStorage, getRoleName, homePathFor, isOwnerUser } from '../api/client';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -52,19 +52,17 @@ export default function LoginPage() {
 
       const profile = await api.login(loginUsername.trim(), loginPassword);
 
-      // Verify Owner permission
-      const roleName = (profile?.role?.name || profile?.role_name || '').toLowerCase();
-      const isOwner = roleName === 'owner' || profile?.role_id === 1 || profile?.username === 'owner';
-
-      if (!isOwner) {
+      // Owners and staff may sign in; each page enforces its own role rules.
+      const roleName = getRoleName(profile);
+      if (!isOwnerUser(profile) && roleName !== 'staff') {
         authStorage.clearAuth();
         setError(
-          `User '${profile?.username}' has role '${roleName || 'staff'}'. Only Owner accounts have access to this portal. Please log in with Owner credentials.`
+          `User '${profile?.username}' has no recognised role${roleName ? ` ('${roleName}')` : ''}. Please contact the owner.`
         );
         return;
       }
 
-      navigate('/dashboard');
+      navigate(homePathFor(profile));
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials or backend server status.');
     } finally {
@@ -121,7 +119,7 @@ export default function LoginPage() {
         {/* Branding Header */}
         <div className="auth-header">
           <h1 className="auth-title">Hishabi</h1>
-          <p className="auth-subtitle">Owner &amp; Inventory Management Portal</p>
+          <p className="auth-subtitle">Shop &amp; Inventory Management Portal</p>
         </div>
 
         {/* Tab Toggle: Sign In vs Sign Up */}
@@ -201,7 +199,7 @@ export default function LoginPage() {
               }}
               disabled={loading}
             >
-              {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
+              {loading ? 'Authenticating...' : 'Sign In'}
             </button>
 
             {/* Quick 1-Click Credentials Bar */}
@@ -235,7 +233,8 @@ export default function LoginPage() {
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
                 <strong>Role Note:</strong> Owner has full access to the <strong>Dashboard</strong>,{' '}
-                <strong>Reports</strong>, and <strong>Audit Log</strong> pages.
+                <strong>Reports</strong>, and <strong>Audit Log</strong> pages. Staff can use Sales,
+                Products, Customers, Suppliers and AI Entry.
               </div>
             </div>
           </form>

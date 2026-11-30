@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { api, authStorage } from '../api/client';
+import { api, authStorage, homePathFor } from '../api/client';
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function Navbar() {
 
   return (
     <nav className="navbar">
-      <NavLink to="/dashboard" className="navbar-brand">
+      <NavLink to={homePathFor(user)} className="navbar-brand">
         Hishabi
       </NavLink>
 
