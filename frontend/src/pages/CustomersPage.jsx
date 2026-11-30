@@ -21,6 +21,12 @@ import {
  * their payment history from `/api/v1/payments`.
  */
 
+/** "2.000" -> "2", "1.500" -> "1.5": quantities without trailing zeros. */
+function formatQty(value) {
+  const text = String(value ?? '');
+  return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
+}
+
 const EMPTY_CUSTOMER = {
   name: '',
   phone: '',
@@ -428,6 +434,7 @@ export default function CustomersPage() {
                       <thead>
                         <tr>
                           <th>Date</th>
+                          <th>Items bought</th>
                           <th>Type</th>
                           <th>Total</th>
                           <th>Paid</th>
@@ -437,12 +444,36 @@ export default function CustomersPage() {
                       <tbody>
                         {sales.map((sale) => (
                           <tr key={sale.id}>
-                            <td>{new Date(sale.created_at).toLocaleString()}</td>
-                            <td style={{ textTransform: 'capitalize' }}>{sale.payment_type}</td>
-                            <td style={{ fontWeight: 600 }}>BDT {sale.total_amount}</td>
-                            <td>BDT {sale.paid_amount}</td>
+                            <td style={{ verticalAlign: 'top' }}>
+                              {new Date(sale.created_at).toLocaleString()}
+                            </td>
+                            <td style={{ verticalAlign: 'top' }}>
+                              {(sale.items || []).length === 0 ? (
+                                <span style={{ color: 'var(--text-muted)' }}>-</span>
+                              ) : (
+                                sale.items.map((item) => (
+                                  <div key={item.id} style={{ marginBottom: '0.2rem' }}>
+                                    <strong>{item.product_name || `Product #${item.product_id}`}</strong>
+                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                                      {' '}
+                                      {formatQty(item.quantity)} {item.unit || ''} × BDT {item.unit_price} = BDT{' '}
+                                      {item.line_total}
+                                    </span>
+                                  </div>
+                                ))
+                              )}
+                            </td>
+                            <td style={{ textTransform: 'capitalize', verticalAlign: 'top' }}>
+                              {sale.payment_type}
+                            </td>
+                            <td style={{ fontWeight: 600, verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                              BDT {sale.total_amount}
+                            </td>
+                            <td style={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>BDT {sale.paid_amount}</td>
                             <td
                               style={{
+                                verticalAlign: 'top',
+                                whiteSpace: 'nowrap',
                                 color: Number(sale.due_amount) > 0 ? 'var(--danger)' : 'var(--text)',
                               }}
                             >
