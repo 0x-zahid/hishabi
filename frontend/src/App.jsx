@@ -10,7 +10,7 @@ import ProductsPage from './pages/ProductsPage';
 import CustomersPage from './pages/CustomersPage';
 import SalesPage from './pages/SalesPage';
 import SuppliersPage from './pages/SuppliersPage';
-import { authStorage } from './api/client';
+import { authStorage, getRoleName, homePathFor, isOwnerUser } from './api/client';
 import './App.css';
 
 /**
@@ -29,10 +29,9 @@ function ProtectedRoute({ children, allow = ['owner'] }) {
     return <Navigate to="/login" replace />;
   }
 
-  const roleName = (user?.role?.name || user?.role_name || '').toLowerCase();
-  const isOwner = roleName === 'owner' || user?.role_id === 1 || user?.username === 'owner';
+  const roleName = getRoleName(user);
   const allowed = allow.map((name) => name.toLowerCase());
-  const hasAccess = isOwner || allowed.includes(roleName);
+  const hasAccess = isOwnerUser(user) || allowed.includes(roleName);
 
   if (!hasAccess) {
     return (
@@ -42,16 +41,20 @@ function ProtectedRoute({ children, allow = ['owner'] }) {
           This page requires {allowed.map((r) => r[0].toUpperCase() + r.slice(1)).join(' or ')}{' '}
           permissions.
         </p>
-        <button
-          onClick={() => {
-            authStorage.clearAuth();
-            window.location.href = '/login';
-          }}
-          className="btn btn-primary"
-          style={{ marginTop: '1rem' }}
-        >
-          Return to Login
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1rem' }}>
+          <button onClick={() => (window.location.href = homePathFor(user))} className="btn btn-primary">
+            Back to my pages
+          </button>
+          <button
+            onClick={() => {
+              authStorage.clearAuth();
+              window.location.href = '/login';
+            }}
+            className="btn btn-secondary"
+          >
+            Log in as another user
+          </button>
+        </div>
       </div>
     );
   }
@@ -62,6 +65,12 @@ function ProtectedRoute({ children, allow = ['owner'] }) {
       <main className="page-content">{children}</main>
     </div>
   );
+}
+
+/** Send each signed-in user to the landing page their role can open. */
+function HomeRedirect() {
+  if (!authStorage.getToken()) return <Navigate to="/login" replace />;
+  return <Navigate to={homePathFor(authStorage.getUser())} replace />;
 }
 
 export default function App() {
@@ -144,7 +153,7 @@ export default function App() {
           }
         />
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<HomeRedirect />} />
       </Routes>
     </BrowserRouter>
   );

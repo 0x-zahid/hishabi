@@ -33,6 +33,25 @@ export const authStorage = {
 };
 
 /**
+ * Lowercase role name of a stored user profile ('' when unknown).
+ */
+export function getRoleName(user) {
+  return (user?.role?.name || user?.role_name || '').toLowerCase();
+}
+
+export function isOwnerUser(user) {
+  return getRoleName(user) === 'owner' || user?.role_id === 1 || user?.username === 'owner';
+}
+
+/**
+ * Landing page after login: owners go to the dashboard, staff to the sales
+ * counter (the dashboard, reports and audit log are owner-only).
+ */
+export function homePathFor(user) {
+  return isOwnerUser(user) ? '/dashboard' : '/sales';
+}
+
+/**
  * Standard API request wrapper
  */
 export async function apiRequest(endpoint, options = {}) {
