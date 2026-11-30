@@ -509,6 +509,29 @@ def test_endpoint_get_my_profile_success(client: TestClient):
     assert "password_hash" not in data
 
 
+@pytest.mark.parametrize("role_name", ["staff", "owner"])
+def test_endpoint_get_my_profile_includes_role_name(
+    client: TestClient, test_db_session: Session, role_name: str
+):
+    """The frontend routes on ``role_name``, so the profile must carry it."""
+    from app.models.role import Role
+
+    role = test_db_session.query(Role).filter(Role.name == role_name).first()
+    if not role:
+        role = Role(name=role_name, description=f"{role_name} role")
+        test_db_session.add(role)
+        test_db_session.commit()
+    token = _login_and_get_token(client, username=f"me_{role_name}")
+    user = test_db_session.query(User).filter(User.username == f"me_{role_name}").one()
+    user.role_id = role.id
+    test_db_session.commit()
+    test_db_session.refresh(user)
+
+    response = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json()["role_name"] == role_name
+
+
 def test_endpoint_get_my_profile_unauthorized(client: TestClient):
     response = client.get("/api/v1/users/me")
     assert response.status_code == 401
