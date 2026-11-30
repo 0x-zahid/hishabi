@@ -1,10 +1,11 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { api, authStorage, homePathFor } from '../api/client';
+import { api, authStorage, homePathFor, isOwnerUser } from '../api/client';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const user = authStorage.getUser();
+  const isOwner = isOwnerUser(user);
 
   const handleLogout = () => {
     api.logout();
@@ -18,15 +19,20 @@ export default function Navbar() {
       </NavLink>
 
       <div className="navbar-links">
-        <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'active' : '')}>
-          Dashboard
-        </NavLink>
-        <NavLink to="/reports" className={({ isActive }) => (isActive ? 'active' : '')}>
-          Reports
-        </NavLink>
-        <NavLink to="/audit" className={({ isActive }) => (isActive ? 'active' : '')}>
-          Audit Log
-        </NavLink>
+        {/* Owner-only pages: hidden for other roles (the routes still guard them). */}
+        {isOwner && (
+          <>
+            <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'active' : '')}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/reports" className={({ isActive }) => (isActive ? 'active' : '')}>
+              Reports
+            </NavLink>
+            <NavLink to="/audit" className={({ isActive }) => (isActive ? 'active' : '')}>
+              Audit Log
+            </NavLink>
+          </>
+        )}
         <NavLink to="/ai" className={({ isActive }) => (isActive ? 'active' : '')}>
           AI Entry
         </NavLink>
