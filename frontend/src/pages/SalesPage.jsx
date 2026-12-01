@@ -5,7 +5,8 @@ import { getSale, getSales } from '../api/sales';
  * Sales history page.
  *
  * The list shows every recorded sale with its date, customer, payment type,
- * total and item count. The endpoint supports a date range and a payment type
+ * total, the amount paid at the counter, the due put on account, and item
+ * count. The endpoint supports a date range and a payment type
  * filter, so both are offered in the filter bar.
  *
  * Clicking a sale opens its items.
@@ -28,6 +29,7 @@ export default function SalesPage() {
 
   // Detail modal
   const [selectedSale, setSelectedSale] = useState(null);
+  const [saleDetail, setSaleDetail] = useState(null);
   const [saleItems, setSaleItems] = useState([]);
   const [salePayments, setSalePayments] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -62,10 +64,12 @@ export default function SalesPage() {
     setSelectedSale(saleId);
     setSaleItems([]);
     setSalePayments([]);
+    setSaleDetail(null);
     setDetailError('');
     setDetailLoading(true);
     try {
       const detail = await getSale(saleId);
+      setSaleDetail(detail || null);
       setSaleItems(detail?.items || []);
       setSalePayments(detail?.payments || []);
     } catch (err) {
@@ -148,6 +152,8 @@ export default function SalesPage() {
                 <th>Customer</th>
                 <th>Payment Type</th>
                 <th>Total</th>
+                <th>Paid</th>
+                <th>Due</th>
                 <th>Items</th>
                 <th>Action</th>
               </tr>
@@ -178,6 +184,15 @@ export default function SalesPage() {
                     </span>
                   </td>
                   <td style={{ fontWeight: 600 }}>BDT {sale.total_amount}</td>
+                  <td>BDT {sale.paid_amount ?? '0.00'}</td>
+                  <td
+                    style={{
+                      fontWeight: 600,
+                      color: Number(sale.due_amount) > 0 ? 'var(--danger, #b91c1c)' : 'inherit',
+                    }}
+                  >
+                    BDT {sale.due_amount ?? '0.00'}
+                  </td>
                   <td>{sale.item_count ?? sale.items?.length ?? 0}</td>
                   <td>
                     <button
@@ -285,6 +300,35 @@ export default function SalesPage() {
                     </table>
                   )}
                 </div>
+
+                {saleDetail && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: '1.5rem',
+                      margin: '1rem 0',
+                      fontSize: '0.95rem',
+                    }}
+                  >
+                    <div>
+                      Total: <strong>BDT {saleDetail.total_amount}</strong>
+                    </div>
+                    <div>
+                      Paid: <strong>BDT {saleDetail.paid_amount}</strong>
+                    </div>
+                    <div>
+                      Due:{' '}
+                      <strong
+                        style={{
+                          color: Number(saleDetail.due_amount) > 0 ? 'var(--danger, #b91c1c)' : 'inherit',
+                        }}
+                      >
+                        BDT {saleDetail.due_amount}
+                      </strong>
+                    </div>
+                  </div>
+                )}
 
                 {salePayments.length > 0 && (
                   <>
