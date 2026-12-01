@@ -44,6 +44,7 @@ ALLOWED_ROLES = {"owner", "staff"}
 OWNER_ONLY_TYPES = {"adjustment"}
 
 
+# Builds an error reply in the project's standard error shape.
 def _api_error(status_code: int, code: str, message: str) -> JSONResponse:
     """Return an error response in the shared PROJECT_RULES.md shape."""
     return JSONResponse(
@@ -52,6 +53,8 @@ def _api_error(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 
+# Works out how much the stock goes up or down. A purchase or return adds stock, a sale
+# removes it, and an adjustment uses its own sign.
 def _delta_for(movement_type: str, quantity: Decimal) -> Decimal:
     """Return the signed change to stock for a movement.
 
@@ -65,6 +68,8 @@ def _delta_for(movement_type: str, quantity: Decimal) -> Decimal:
     return quantity  # adjustment: the sign is already in the body
 
 
+# API: shows the stock in/out records, newest first. You can filter by product or by
+# movement type.
 @router.get(
     "/stock-movements",
     status_code=status.HTTP_200_OK,
@@ -94,6 +99,7 @@ def list_stock_movements(
     return StockMovementListOut(items=items, total=total)
 
 
+# API: shows the products whose stock is at or below their low-stock warning level.
 @router.get(
     "/low-stock",
     status_code=status.HTTP_200_OK,
@@ -114,6 +120,9 @@ def list_low_stock_products(
     return LowStockListOut(items=items, total=len(items))
 
 
+# API: adds or removes stock for one product. It locks the product, makes sure stock
+# never goes below zero, saves the record, updates the stock and writes an audit log,
+# all in one go.
 @router.post(
     "/stock-movements",
     status_code=status.HTTP_201_CREATED,

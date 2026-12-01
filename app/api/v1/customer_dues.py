@@ -40,6 +40,8 @@ router = APIRouter(
 require_owner_or_staff = require_roles("owner", "staff")
 
 
+# API: shows every customer who has a due, biggest due first, and the total due of all
+# customers.
 @router.get(
     "/due",
     response_model=CustomerDueListOut,
@@ -63,6 +65,7 @@ def list_customer_dues(
     }
 
 
+# API: shows how one customer's due was worked out (sold on credit minus paid).
 @router.get(
     "/{customer_id}/due",
     response_model=CustomerDueBreakdownOut,

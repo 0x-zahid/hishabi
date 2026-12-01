@@ -11,6 +11,8 @@
 
 import { apiRequest } from './client';
 
+// Gets the list of sales, filtered by dates and payment type. Empty filters are left out
+// of the URL.
 /**
  * List sales newest first.
  *
@@ -27,6 +29,7 @@ export async function getSales(params = {}) {
   return apiRequest(`/api/v1/sales${qs ? `?${qs}` : ''}`);
 }
 
+// Gets one sale with its items and payments.
 /**
  * Get one sale with its items and payments.
  */

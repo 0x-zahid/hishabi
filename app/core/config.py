@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     # Domain
     DEFAULT_CURRENCY: str = "BDT"
 
+    # Reads the list of websites that may call this API (CORS). It works with a JSON
+    # list or with plain text split by commas.
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: object) -> object:
@@ -79,6 +81,7 @@ class Settings(BaseSettings):
         return value
 
 
+# Loads all app settings one time and then reuses the same copy.
 @lru_cache
 def get_settings() -> Settings:
     """Return the cached settings instance."""

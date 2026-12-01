@@ -38,10 +38,12 @@ ENTITY_TYPE = "payment"
 MONEY_PLACES = Decimal("0.01")
 
 
+# Makes an HTTP error with a short code and a message for the user.
 def _error(status_code: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "message": message})
 
 
+# Rounds a money value to 2 decimal places (like 12.50).
 def _money(value: Decimal) -> Decimal:
     return value.quantize(MONEY_PLACES, rounding=ROUND_HALF_UP)
 
@@ -51,6 +53,7 @@ def _money(value: Decimal) -> Decimal:
 # ---------------------------------------------------------------------------
 
 
+# Saves a payment safely. If any step fails, everything is undone (rollback).
 def record_payment(
     db: Session, body: PaymentCreate, user_id: int, ip_address: str | None = None
 ) -> Payment:
@@ -65,6 +68,9 @@ def record_payment(
     return payment
 
 
+# Does the real payment work: check the amount is more than zero, lock and check the
+# customer, check the linked sale, make sure the customer does not pay more than they
+# owe, then save the payment and write the audit log.
 def _record_payment(
     db: Session, body: PaymentCreate, user_id: int, ip_address: str | None
 ) -> Payment:
@@ -160,6 +166,7 @@ def _record_payment(
 # ---------------------------------------------------------------------------
 
 
+# Finds one payment by its id, or gives a 'not found' error.
 def get_payment(db: Session, payment_id: int) -> Payment:
     """Return the payment or raise 404."""
     payment = db.query(Payment).filter(Payment.id == payment_id).first()
@@ -168,6 +175,7 @@ def get_payment(db: Session, payment_id: int) -> Payment:
     return payment
 
 
+# Turns a payment into a simple dictionary, ready to send as JSON.
 def to_summary(payment: Payment) -> dict[str, Any]:
     """Flatten a payment for the response schemas."""
     return {
@@ -183,6 +191,8 @@ def to_summary(payment: Payment) -> dict[str, Any]:
     }
 
 
+# Turns one item of the payment history into the reply shape, and adds the customer name
+# and the staff id.
 def to_summary_dict(
     history_item: dict[str, Any], payment: Payment | None = None
 ) -> dict[str, Any]:
@@ -208,6 +218,7 @@ def to_summary_dict(
     }
 
 
+# Gives one page of a customer's payment history and the total number of payments.
 def history_page(
     db: Session, customer_id: int, skip: int, limit: int
 ) -> tuple[list[dict[str, Any]], int]:

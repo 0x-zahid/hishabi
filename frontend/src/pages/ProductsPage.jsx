@@ -22,6 +22,7 @@ const EMPTY_PRODUCT = {
   low_stock_threshold: '',
 };
 
+// The products page: list products, add a new one, and edit an existing one.
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
   const [total, setTotal] = useState(0);
@@ -42,6 +43,7 @@ export default function ProductsPage() {
   const [editForm, setEditForm] = useState(EMPTY_PRODUCT);
   const [updating, setUpdating] = useState(false);
 
+  // Loads one page of products (with search).
   const fetchProducts = async (currentSkip = 0, currentSearch = '') => {
     try {
       setLoading(true);
@@ -65,6 +67,8 @@ export default function ProductsPage() {
     fetchProducts(0);
   }, []);
 
+  // Runs when the add-product form is sent: checks the needed fields and saves the new
+  // product.
   const handleCreate = async (event) => {
     event.preventDefault();
     if (!form.name.trim() || !form.unit.trim() || !form.sale_price) {
@@ -93,6 +97,7 @@ export default function ProductsPage() {
     }
   };
 
+  // Opens the edit form, filled with the chosen product's data.
   const startEdit = (product) => {
     setEditing(product);
     setError('');
@@ -107,6 +112,8 @@ export default function ProductsPage() {
     });
   };
 
+  // Runs when the edit form is sent: saves the product changes. The stock is not changed
+  // here.
   const handleUpdate = async (event) => {
     event.preventDefault();
     if (!editing) return;

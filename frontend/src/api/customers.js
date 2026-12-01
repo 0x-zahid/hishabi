@@ -11,6 +11,7 @@
 
 import { apiRequest } from './client';
 
+// Gets the list of customers. Empty filters are left out of the URL.
 /**
  * List customers.
  */
@@ -25,6 +26,7 @@ export async function getCustomers(params = {}) {
   return apiRequest(`/api/v1/customers${qs ? `?${qs}` : ''}`);
 }
 
+// Sends a new customer to the server to save.
 /**
  * Create a customer.
  */
@@ -35,6 +37,7 @@ export async function createCustomer(payload) {
   });
 }
 
+// Gets the details of one customer.
 /**
  * Get one customer profile.
  */
@@ -42,6 +45,7 @@ export async function getCustomer(customerId) {
   return apiRequest(`/api/v1/customers/${customerId}`);
 }
 
+// Gets every customer who owes money, with their due.
 /**
  * List every customer that has a ledger, with their outstanding due.
  *
@@ -51,6 +55,7 @@ export async function getCustomerDues() {
   return apiRequest('/api/v1/customers/due');
 }
 
+// Gets how one customer's due is made: credit sales, paid, and due left.
 /**
  * Get one customer's due breakdown: credit sales, paid, and current due.
  */
@@ -58,6 +63,7 @@ export async function getCustomerDue(customerId) {
   return apiRequest(`/api/v1/customers/${customerId}/due`);
 }
 
+// Gets one customer's profile and recent activity.
 /**
  * Get one customer's profile with their recent activity.
  *
@@ -69,6 +75,7 @@ export async function getCustomerHistory(customerId, limit = 20) {
   return apiRequest(`/api/v1/customers/${customerId}/history?limit=${limit}`);
 }
 
+// Gets one customer's sales, newest first, page by page.
 /**
  * Get one customer's sales history, newest first.
  */
@@ -78,6 +85,7 @@ export async function getCustomerSales(customerId, page = 1, pageSize = 20) {
   );
 }
 
+// Gets one customer's payments, newest first, page by page.
 /**
  * Get one customer's payment history, newest first.
  */

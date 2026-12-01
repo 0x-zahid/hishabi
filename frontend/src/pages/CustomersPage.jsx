@@ -21,6 +21,7 @@ import {
  * their payment history from `/api/v1/payments`.
  */
 
+// Removes extra zeros from a quantity ('2.000' -> '2', '1.500' -> '1.5').
 /** "2.000" -> "2", "1.500" -> "1.5": quantities without trailing zeros. */
 function formatQty(value) {
   const text = String(value ?? '');
@@ -34,6 +35,8 @@ const EMPTY_CUSTOMER = {
   address: '',
 };
 
+// The customers page: list customers with their dues, add a new customer, and open a
+// customer's profile.
 export default function CustomersPage() {
   const [customers, setCustomers] = useState([]);
   const [dues, setDues] = useState({});
@@ -59,6 +62,7 @@ export default function CustomersPage() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
 
+  // Loads one page of customers (with search) and their dues.
   const fetchCustomers = async (currentSkip = 0, currentSearch = '') => {
     try {
       setLoading(true);
@@ -95,6 +99,7 @@ export default function CustomersPage() {
     fetchCustomers(0);
   }, []);
 
+  // Runs when the add-customer form is sent: checks the name and saves the new customer.
   const handleCreate = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) {
@@ -121,6 +126,7 @@ export default function CustomersPage() {
     }
   };
 
+  // Opens a customer's profile and loads their details, due, sales and payments.
   const openProfile = async (customer) => {
     setSelected(customer);
     setProfile(null);

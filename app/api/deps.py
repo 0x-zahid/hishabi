@@ -32,6 +32,8 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=F
 # ---------------------------------------------------------------------------
 
 
+# Finds who is calling the API from their login token. Stops the request if the token is
+# missing or bad, or the account is off.
 def get_current_user(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -74,6 +76,7 @@ def get_current_user(
     return user
 
 
+# Same as get_current_user, but the name clearly says that the account must be active.
 def get_current_active_user(current_user: User = Depends(get_current_user)) -> User:
     """Return the current user, rejecting accounts that are deactivated.
 
@@ -94,6 +97,8 @@ def get_current_active_user(current_user: User = Depends(get_current_user)) -> U
 # ---------------------------------------------------------------------------
 
 
+# Gives the user's role name in small letters (like 'owner' or 'staff'), or None if the
+# user has no role.
 def get_role_name(user: User, db: Session) -> str | None:
     """Return the lowercase role name of ``user``, or None when it has no role.
 
@@ -107,6 +112,8 @@ def get_role_name(user: User, db: Session) -> str | None:
     return role.name.lower() if role else None
 
 
+# Makes a guard that only lets users with the given roles in. Everyone else gets a 403
+# (not allowed) error.
 def require_roles(*allowed_roles: str) -> Callable[..., User]:
     """Build a dependency that only lets a user with one of ``allowed_roles`` through.
 
@@ -116,6 +123,8 @@ def require_roles(*allowed_roles: str) -> Callable[..., User]:
     """
     allowed = {name.lower() for name in allowed_roles}
 
+    # The real check: read the user's role and block them if the role is not in the
+    # allowed list.
     def _dependency(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
@@ -137,6 +146,7 @@ def require_roles(*allowed_roles: str) -> Callable[..., User]:
     return _dependency
 
 
+# A guard that only lets the shop owner in.
 def require_owner(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -165,6 +175,8 @@ LOGIN_ATTEMPT_WINDOW_SECONDS = 15 * 60
 _failed_logins: dict[str, deque[float]] = defaultdict(deque)
 
 
+# Removes failed login tries older than 15 minutes and gives back the ones that are
+# left.
 def _prune_attempts(username: str, now: float) -> deque[float]:
     """Return the failure timestamps for ``username`` still inside the window."""
     attempts = _failed_logins[username]
@@ -174,6 +186,8 @@ def _prune_attempts(username: str, now: float) -> deque[float]:
     return attempts
 
 
+# Saves one failed login try for this username and gives back how many tries there are
+# now.
 def record_failed_login(username: str) -> int:
     """Record a failed login for ``username`` and return the failure count."""
     now = time.time()
@@ -182,11 +196,13 @@ def record_failed_login(username: str) -> int:
     return len(attempts)
 
 
+# Forgets all failed tries after the user logs in correctly.
 def clear_failed_logins(username: str) -> None:
     """Forget the failure history for ``username`` after a successful login."""
     _failed_logins.pop(username, None)
 
 
+# Says True if this username failed 5 or more times in the last 15 minutes.
 def is_rate_limited(username: str) -> bool:
     """Return True when ``username`` has exceeded the allowed failed attempts."""
     now = time.time()
@@ -194,6 +210,7 @@ def is_rate_limited(username: str) -> bool:
     return len(attempts) >= MAX_LOGIN_ATTEMPTS
 
 
+# Stops the login with a 429 error if the user typed a wrong password too many times.
 def login_rate_limit_guard(username: str) -> None:
     """Raise 429 when ``username`` is blocked by the failed-login limiter."""
     if is_rate_limited(username):

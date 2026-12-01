@@ -22,12 +22,15 @@ import {
  * products and shows the stock before and after, as the server reports it.
  */
 
+// Removes extra zeros from a quantity ('2.000' -> '2', '1.500' -> '1.5').
 /** "2.000" -> "2", "1.500" -> "1.5": quantities without trailing zeros. */
 function formatQty(value) {
   const text = String(value ?? '');
   return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
 }
 
+// Shows a quick line total (quantity x cost) in paisa. The server works out the real
+// total.
 /**
  * Preview of a line total in BDT, using whole paisa and thousandths of a unit
  * so no floating-point error shows. The server recomputes the real total.
@@ -39,6 +42,7 @@ function previewLineTotal(quantity, unitCost) {
   return Math.round((q * c) / 1000); // paisa
 }
 
+// Turns paisa into taka text with 2 decimals (1250 -> '12.50').
 function paisaToText(paisa) {
   return (paisa / 100).toFixed(2);
 }
@@ -53,6 +57,8 @@ const EMPTY_SUPPLIER = {
   address: '',
 };
 
+// The suppliers page: list suppliers, add a new one, open a profile, and record a
+// purchase from a supplier.
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState([]);
   const [total, setTotal] = useState(0);
@@ -87,6 +93,7 @@ export default function SuppliersPage() {
   const [purchaseError, setPurchaseError] = useState('');
   const [stockChanges, setStockChanges] = useState(null);
 
+  // Loads one page of suppliers (with search).
   const fetchSuppliers = async (currentSkip = 0, currentSearch = '') => {
     try {
       setLoading(true);
@@ -110,6 +117,7 @@ export default function SuppliersPage() {
     fetchSuppliers(0);
   }, []);
 
+  // Runs when the add-supplier form is sent: checks the name and saves the new supplier.
   const handleCreate = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) {
@@ -137,6 +145,7 @@ export default function SuppliersPage() {
     }
   };
 
+  // Loads the products for the purchase form dropdown.
   const loadProducts = async () => {
     const res = await getProducts({ limit: 100 });
     const items = res?.items || [];
@@ -144,6 +153,7 @@ export default function SuppliersPage() {
     return items;
   };
 
+  // Loads a supplier's details and purchases again.
   const reloadProfile = async (supplierId) => {
     const [detailRes, purchasesRes] = await Promise.all([
       getSupplier(supplierId),
@@ -153,6 +163,7 @@ export default function SuppliersPage() {
     setPurchases(purchasesRes?.items || []);
   };
 
+  // Clears the purchase form.
   const resetPurchaseForm = () => {
     setLines([EMPTY_LINE]);
     setInvoiceNo('');
@@ -160,6 +171,7 @@ export default function SuppliersPage() {
     setPurchaseError('');
   };
 
+  // Opens a supplier's profile and loads their details, purchases and products.
   const openProfile = async (supplier) => {
     setSelected(supplier);
     setProfile(null);
@@ -178,6 +190,7 @@ export default function SuppliersPage() {
     }
   };
 
+  // Shows or hides the product lines of one purchase.
   const togglePurchaseItems = async (purchaseId) => {
     if (openPurchases[purchaseId]) {
       const next = { ...openPurchases };
@@ -195,8 +208,11 @@ export default function SuppliersPage() {
     }
   };
 
+  // Finds a product in the loaded list by its id.
   const productById = (id) => products.find((p) => String(p.id) === String(id));
 
+  // Changes one field of a purchase line. Picking a product fills in its usual purchase
+  // price.
   const updateLine = (index, field, value) => {
     setPurchaseError('');
     setLines((prev) =>
@@ -218,6 +234,8 @@ export default function SuppliersPage() {
     return t === null ? sum : sum + t;
   }, 0);
 
+  // Runs when the purchase form is sent: checks each line, saves the purchase, and shows
+  // the stock before and after.
   const handleRecordPurchase = async (event) => {
     event.preventDefault();
     setPurchaseError('');

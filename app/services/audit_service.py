@@ -18,6 +18,9 @@ from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 
 
+# Writes one row in the audit log: who did what, to which record, and the old and new
+# values. It does not commit by itself, so the row is saved (or undone) together with
+# the main change.
 def log_action(
     db: Session,
     user_id: int | None,

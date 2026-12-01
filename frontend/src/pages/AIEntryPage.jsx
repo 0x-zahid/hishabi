@@ -23,17 +23,21 @@ const EXAMPLE = 'রহিম ভাই ৫ কেজি চাল আর ১ �
 const QTY_SCALE = 1000;
 const PRICE_SCALE = 100;
 
+// Turns a decimal number into a whole number (12.50 taka -> 1250 paisa), so the maths has
+// no rounding errors.
 function toScaled(value, scale) {
   const num = Number(value);
   if (!Number.isFinite(num)) return 0;
   return Math.round(num * scale);
 }
 
+// Works out quantity x price for one line, in paisa.
 function centsOf(quantity, unitPrice) {
   // thousandths * cents -> hundred-thousandths of a taka -> cents
   return (toScaled(quantity, QTY_SCALE) * toScaled(unitPrice, PRICE_SCALE)) / 1000;
 }
 
+// Adds up all the lines and gives the total in paisa.
 function totalCents(items) {
   // quantity is in thousandths and the price in cents, so the product is in
   // hundred-thousandths of a taka and is scaled back down to cents here.
@@ -44,10 +48,12 @@ function totalCents(items) {
   return Math.round(micros / 1000);
 }
 
+// Turns paisa into taka text with 2 decimals (1250 -> '12.50').
 function formatCents(cents) {
   return (cents / 100).toFixed(2);
 }
 
+// Gives a blank item line for the AI draft form.
 function emptyItem() {
   return {
     product: { id: null, name: null, matched: false },
@@ -58,6 +64,7 @@ function emptyItem() {
   };
 }
 
+// Gives a blank item line for the manual sale form.
 function emptyManualItem() {
   return { product_id: '', quantity: '1.000', unit_price: '0.00' };
 }
@@ -66,6 +73,7 @@ function emptyManualItem() {
 // customer when the sale is confirmed.
 const NEW_CUSTOMER = '__new__';
 
+// Turns the server's draft sale into form data the user can edit.
 /**
  * Build the editable form state out of the proposal the server sent.
  * Every field stays a string so the user can type into it.
@@ -108,6 +116,8 @@ function proposalToForm(proposal, warnings = []) {
   };
 }
 
+// Checks the form for simple mistakes and gives a list of error messages. The Confirm
+// button stays off until the list is empty.
 /**
  * Check the edited form. The server checks it again, but the Confirm button
  * is disabled until the obvious problems are fixed.
@@ -151,6 +161,8 @@ function validateForm(form) {
   return errors;
 }
 
+// The AI entry page: type a Bangla sentence, check the draft sale, then confirm it. If
+// the AI is down, a manual sale form is shown instead.
 export default function AIEntryPage() {
   const [text, setText] = useState('');
   const [usage, setUsage] = useState(null);
@@ -173,6 +185,7 @@ export default function AIEntryPage() {
   });
   const [manualSaving, setManualSaving] = useState(false);
 
+  // Loads how many AI requests are left today.
   const loadUsage = async () => {
     try {
       const data = await aiApi.getTodayUsage();
@@ -182,6 +195,7 @@ export default function AIEntryPage() {
     }
   };
 
+  // Loads the customers and products for the dropdowns.
   const loadLookups = async () => {
     try {
       const customerData = await aiApi.getCustomers();
@@ -209,6 +223,8 @@ export default function AIEntryPage() {
 
   const formErrors = useMemo(() => (form ? validateForm(form) : []), [form]);
 
+  // Runs when the user clicks Parse: sends the sentence to the AI and shows the draft. If
+  // the AI is down, it shows the manual form.
   const handleParse = async () => {
     if (!text.trim()) {
       setError('Type a Bangla sentence first.');
@@ -245,6 +261,8 @@ export default function AIEntryPage() {
     }
   };
 
+  // Runs when the user clicks Cancel: tells the server to drop the draft and clears the
+  // form.
   const handleCancel = async () => {
     setError('');
     setSuccess('');
@@ -260,6 +278,8 @@ export default function AIEntryPage() {
     setWarnings([]);
   };
 
+  // Runs when the user clicks Confirm: sends the edited draft so the real sale is saved,
+  // then clears the form.
   const handleConfirm = async () => {
     if (!form || formErrors.length) return;
     setConfirming(true);
@@ -306,6 +326,8 @@ export default function AIEntryPage() {
     }
   };
 
+  // Changes the chosen customer in the draft, or marks that a new customer should be
+  // created.
   const updateCustomer = (value, name) => {
     setForm((prev) => {
       if (value === NEW_CUSTOMER) {
@@ -327,6 +349,7 @@ export default function AIEntryPage() {
     });
   };
 
+  // Changes some fields of one item line in the draft.
   const updateItem = (index, patch) => {
     setForm((prev) => {
       const items = prev.items.map((item, i) => (i === index ? { ...item, ...patch } : item));
@@ -334,6 +357,7 @@ export default function AIEntryPage() {
     });
   };
 
+  // Changes the product chosen on one item line.
   const updateItemProduct = (index, id, name) => {
     updateItem(index, {
       product: { id: id ? Number(id) : null, name: name || '', matched: !!id },
@@ -341,6 +365,8 @@ export default function AIEntryPage() {
     });
   };
 
+  // Changes cash/credit. A cash sale is paid in full; a credit sale starts with zero
+  // paid.
   /**
    * Change the payment type and keep the paid amount sensible: a cash sale is
    * paid in full, a credit sale starts at zero.
@@ -353,6 +379,7 @@ export default function AIEntryPage() {
     });
   };
 
+  // Removes one item line from the draft.
   const removeItem = (index) => {
     setForm((prev) => ({
       ...prev,
@@ -360,6 +387,7 @@ export default function AIEntryPage() {
     }));
   };
 
+  // Adds a new blank item line to the draft.
   const addItem = () => {
     setForm((prev) => ({ ...prev, items: [...prev.items, emptyItem()] }));
   };
@@ -368,8 +396,10 @@ export default function AIEntryPage() {
 
   const manualTotal = useMemo(() => totalCents(manual.items), [manual.items]);
 
+  // Changes some fields of the manual sale form.
   const updateManual = (patch) => setManual((prev) => ({ ...prev, ...patch }));
 
+  // Changes some fields of one line in the manual sale form.
   const updateManualItem = (index, patch) => {
     setManual((prev) => ({
       ...prev,
@@ -377,6 +407,7 @@ export default function AIEntryPage() {
     }));
   };
 
+  // Saves the sale typed in the manual form, then clears the form.
   const handleManualSubmit = async (event) => {
     event.preventDefault();
     setManualSaving(true);

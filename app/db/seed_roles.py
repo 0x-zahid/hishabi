@@ -29,6 +29,7 @@ ROLES: list[tuple[str, str]] = [
 ]
 
 
+# Adds any missing roles to the database. Roles that already exist are not changed.
 def seed_roles(db: Session) -> list[Role]:
     """Insert any missing role and return every role.
 
@@ -53,6 +54,7 @@ def seed_roles(db: Session) -> list[Role]:
     return created
 
 
+# Runs the seeding and prints every role in the table.
 def main() -> None:
     """Seed the roles table and report what happened."""
     db = SessionLocal()

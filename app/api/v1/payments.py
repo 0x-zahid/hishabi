@@ -36,6 +36,7 @@ router = APIRouter(
 require_owner_or_staff = require_roles("owner", "staff")
 
 
+# API: saves money that a customer paid to reduce their due (the money they owe).
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
@@ -59,6 +60,7 @@ def create_payment(
     return payment_service.to_summary(payment)
 
 
+# API: shows all payments of one customer, newest first, page by page.
 @router.get(
     "",
     response_model=PaymentListOut,

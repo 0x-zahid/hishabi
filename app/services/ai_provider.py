@@ -72,6 +72,8 @@ SYSTEM_INSTRUCTION = (
 REQUEST_TIMEOUT_SECONDS = 30
 
 
+# An error for when the AI gives no usable answer. 'message' is safe to show the user;
+# 'detail' is only for the server log.
 class AIProviderError(Exception):
     """The provider could not give a usable answer.
 
@@ -85,6 +87,7 @@ class AIProviderError(Exception):
         self.detail = detail
 
 
+# Says True if the AI API key is set on the server.
 def is_configured() -> bool:
     """Return True when an API key is present in the environment.
 
@@ -93,6 +96,7 @@ def is_configured() -> bool:
     return bool(settings.AI_API_KEY and settings.AI_API_KEY.strip())
 
 
+# Removes the ```json ... ``` marks if the AI wrapped its answer in them.
 def _strip_code_fence(text: str) -> str:
     """Remove a ```json ... ``` fence if the model wrapped its answer in one."""
     stripped = text.strip()
@@ -107,6 +111,8 @@ def _strip_code_fence(text: str) -> str:
     return "\n".join(lines).strip()
 
 
+# Turns the AI's text answer into a Python dictionary. Gives an error if the answer is
+# not a valid JSON object.
 def parse_json_response(raw: str) -> dict[str, Any]:
     """Parse the provider's answer into a JSON object.
 
@@ -135,6 +141,8 @@ def parse_json_response(raw: str) -> dict[str, Any]:
     return parsed
 
 
+# Sends the Bangla sentence to the AI (Gemini) and gives back its raw text answer. Any
+# problem becomes a safe AIProviderError.
 def call_model(text: str) -> str:
     """Send one Bangla sentence to the provider and return its raw answer.
 

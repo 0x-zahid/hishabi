@@ -14,6 +14,7 @@ import { getSale, getSales } from '../api/sales';
 
 const PAGE_SIZE = 20;
 
+// The sales history page: list sales with filters, and open one sale to see its details.
 export default function SalesPage() {
   const [sales, setSales] = useState([]);
   const [total, setTotal] = useState(0);
@@ -35,6 +36,7 @@ export default function SalesPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
+  // Loads one page of sales using the chosen filters.
   const fetchSales = async (currentPage = 1) => {
     try {
       setLoading(true);
@@ -60,6 +62,7 @@ export default function SalesPage() {
     fetchSales(1);
   }, []);
 
+  // Runs when a sale row is clicked: loads and shows its items and payments.
   const handleRowClick = async (saleId) => {
     setSelectedSale(saleId);
     setSaleItems([]);
