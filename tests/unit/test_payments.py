@@ -19,11 +19,11 @@ Tests cover:
 import threading
 from decimal import Decimal
 
+import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
-import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.v1.auth import router as auth_router
@@ -39,7 +39,6 @@ from app.models.role import Role
 from app.models.user import User
 from app.schemas.payment import PaymentCreate
 from app.schemas.sale import SaleCreate, SaleItemIn
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -643,7 +642,7 @@ def test_two_concurrent_payments_cannot_both_pass_the_overpayment_check(
     from app.models.payment import Payment
     from app.services import payment_service
 
-    token = _login_standalone(test_db_session, "staff_concurrent", "staff")
+    _login_standalone(test_db_session, "staff_concurrent", "staff")
     rice = _make_product(test_db_session, "Rice", "100.000", sale_price="60.00")
     customer = _make_customer(test_db_session, "Concurrent Customer")
 
