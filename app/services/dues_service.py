@@ -31,6 +31,7 @@ from app.models.sale import Sale
 MONEY_PLACES = Decimal("0.01")
 
 
+# Turns any number into money with 2 decimal places. An empty value becomes 0.00.
 def _money(value: Decimal | int | float | None) -> Decimal:
     """Return ``value`` as a two-decimal ``Decimal``, rounded half-up."""
     if value is None:
@@ -45,6 +46,8 @@ def _money(value: Decimal | int | float | None) -> Decimal:
 # ---------------------------------------------------------------------------
 
 
+# Adds up one customer's credit sales: the total sold, the part paid at the counter, and
+# the due left.
 def _credit_sales_totals(db: Session, customer_id: int) -> dict[str, Any]:
     """Return the credit-sale totals of one customer.
 
@@ -72,6 +75,7 @@ def _credit_sales_totals(db: Session, customer_id: int) -> dict[str, Any]:
     }
 
 
+# Adds up all the payments one customer made later, and counts them.
 def _payment_totals(db: Session, customer_id: int) -> dict[str, Any]:
     """Return the payment totals of one customer."""
     row = (
@@ -91,6 +95,8 @@ def _payment_totals(db: Session, customer_id: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+# Gives how much money one customer still owes: the due from credit sales minus all
+# their payments.
 def get_customer_due(db: Session, customer_id: int) -> Decimal:
     """Return the customer's outstanding due.
 
@@ -107,6 +113,8 @@ def get_customer_due(db: Session, customer_id: int) -> Decimal:
     return _money(credit["due_at_counter"] - payments["total_paid"])
 
 
+# Gives the numbers behind a customer's due: total credit sales, total paid, and the
+# current due.
 def get_customer_due_breakdown(db: Session, customer_id: int) -> dict[str, Any]:
     """Return the component figures behind a customer's due.
 
@@ -136,6 +144,7 @@ def get_customer_due_breakdown(db: Session, customer_id: int) -> dict[str, Any]:
     }
 
 
+# Gives the due of every customer who has credit sales or payments, biggest due first.
 def get_all_customer_dues(db: Session) -> list[dict[str, Any]]:
     """Return the due breakdown of every customer that has a ledger.
 
@@ -209,6 +218,7 @@ def get_all_customer_dues(db: Session) -> list[dict[str, Any]]:
     return breakdown
 
 
+# Gives all payments of one customer, newest first.
 def get_customer_payment_history(db: Session, customer_id: int) -> list[dict[str, Any]]:
     """Return every payment of one customer, newest first.
 
@@ -235,6 +245,7 @@ def get_customer_payment_history(db: Session, customer_id: int) -> list[dict[str
     ]
 
 
+# Gives the latest sales of one customer, with the items of each sale.
 def get_customer_sales(db: Session, customer_id: int, limit: int = 20) -> list[dict[str, Any]]:
     """Return the sales of one customer, newest first.
 
@@ -275,6 +286,8 @@ def get_customer_sales(db: Session, customer_id: int, limit: int = 20) -> list[d
     ]
 
 
+# Gives a short money summary of one customer: total sold, total paid and the current
+# due.
 def get_customer_summary(db: Session, customer_id: int) -> dict[str, Any]:
     """Return the money summary of one customer.
 

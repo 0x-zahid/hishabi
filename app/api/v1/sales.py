@@ -40,6 +40,7 @@ router = APIRouter(
 require_owner_or_staff = require_roles("owner", "staff")
 
 
+# API: saves a new sale and reduces the stock. The real work is done in sale_service.
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
@@ -67,6 +68,8 @@ def create_sale(
     return sale_service.to_detail(sale)
 
 
+# API: shows sales, newest first, page by page. You can filter by payment type, customer
+# and dates.
 @router.get(
     "",
     response_model=SaleListOut,
@@ -112,6 +115,7 @@ def list_sales(
     return {"items": [sale_service.to_detail(sale) for sale in items], "total": total}
 
 
+# API: shows one sale with its items and payments.
 @router.get(
     "/{sale_id}",
     response_model=SaleOut,

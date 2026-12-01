@@ -8,6 +8,7 @@
 
 import { apiRequest } from './client';
 
+// Gets the list of suppliers. Empty filters are left out of the URL.
 /**
  * List suppliers.
  */
@@ -22,6 +23,7 @@ export async function getSuppliers(params = {}) {
   return apiRequest(`/api/v1/suppliers${qs ? `?${qs}` : ''}`);
 }
 
+// Sends a new supplier to the server to save.
 /**
  * Create a supplier.
  */
@@ -32,6 +34,7 @@ export async function createSupplier(payload) {
   });
 }
 
+// Gets one supplier's details and purchase numbers.
 /**
  * Get one supplier profile with its purchase statistics.
  */
@@ -39,6 +42,7 @@ export async function getSupplier(supplierId) {
   return apiRequest(`/api/v1/suppliers/${supplierId}`);
 }
 
+// Gets all the purchases bought from one supplier.
 /**
  * List the purchases recorded for one supplier.
  */
@@ -55,6 +59,8 @@ export async function getSupplierPurchases(supplierId, params = {}) {
   );
 }
 
+// Saves a new purchase from a supplier. The server adds the stock and works out the
+// totals.
 /**
  * Record a purchase from a supplier.
  *
@@ -69,6 +75,7 @@ export async function createPurchase(payload) {
   });
 }
 
+// Gets one purchase with its product lines.
 /**
  * Get one purchase with its product lines.
  */

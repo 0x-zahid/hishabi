@@ -30,6 +30,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 ALGORITHM = "HS256"
 
 
+# Turns a password into a secret code (hash), so the real password is never saved.
 def hash_password(password: str) -> str:
     """Return a bcrypt hash of ``password``.
 
@@ -38,6 +39,8 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
+# Checks if the typed password matches the saved hash. If the data is bad, it just says
+# False instead of crashing.
 def verify_password(plain: str, hashed: str) -> bool:
     """Return True when ``plain`` matches ``hashed``.
 
@@ -52,6 +55,7 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+# Makes a signed login token and adds when it was made and when it ends.
 def _build_token(payload: dict, expires_delta: timedelta) -> str:
     """Encode ``payload`` with issued-at and expiry timestamps added."""
     now = datetime.now(timezone.utc)
@@ -59,6 +63,8 @@ def _build_token(payload: dict, expires_delta: timedelta) -> str:
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
 
 
+# Makes a short-life login token. The user sends it with every request to prove who they
+# are.
 def create_access_token(user_id: int, role: str | None = None) -> str:
     """Create an access token valid for ``ACCESS_TOKEN_EXPIRE_MINUTES``.
 
@@ -71,12 +77,15 @@ def create_access_token(user_id: int, role: str | None = None) -> str:
     return _build_token(payload, timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
 
 
+# Makes a long-life token. It is used to get a new access token without logging in
+# again.
 def create_refresh_token(user_id: int) -> str:
     """Create a refresh token valid for ``REFRESH_TOKEN_EXPIRE_DAYS``."""
     payload: dict = {"sub": str(user_id), "type": "refresh"}
     return _build_token(payload, timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
 
 
+# Opens a token and checks that it is real, not expired, and of the right type.
 def decode_token(token: str, expected_type: str = "access") -> dict:
     """Decode and validate a JWT, returning its payload.
 

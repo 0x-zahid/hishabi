@@ -45,10 +45,13 @@ router = APIRouter(
 require_owner_or_staff = require_roles("owner", "staff")
 
 
+# Gets the IP address of the user who sent the request.
 def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+# API: sends a Bangla sentence to the AI and gets back a draft sale. Nothing is saved as
+# a sale yet.
 @router.post(
     "/parse",
     response_model=AIParseResponse,
@@ -82,6 +85,7 @@ def parse_sale(
     }
 
 
+# API: shows how many AI requests the user used today and how many are left.
 @router.get(
     "/requests/today",
     response_model=AIUsageOut,
@@ -95,6 +99,7 @@ def today_usage(
     return ai_service.get_usage(db, current_user.id)
 
 
+# API: shows one old AI request of this user, with its draft sale.
 @router.get(
     "/requests/{request_id}",
     response_model=AIRequestOut,
@@ -123,6 +128,7 @@ def get_request(
     }
 
 
+# API: the user accepts the (maybe edited) draft, and the real sale is saved.
 @router.post(
     "/requests/{request_id}/confirm",
     status_code=status.HTTP_201_CREATED,
@@ -152,6 +158,7 @@ def confirm_request(
     return sale_service.to_detail(sale)
 
 
+# API: the user throws the draft away. Nothing is saved.
 @router.post(
     "/requests/{request_id}/reject",
     response_model=AIRequestMessageOut,

@@ -54,6 +54,7 @@ DEFAULT_PASSWORDS: dict[str, str] = {
 }
 
 
+# Gets a demo password from the environment, or uses the default one.
 def _password_for(env_var: str) -> str:
     """Return the demo password from the environment, or its default.
 
@@ -65,6 +66,7 @@ def _password_for(env_var: str) -> str:
     return value or DEFAULT_PASSWORDS[env_var]
 
 
+# Finds a role by its name, or creates it if it does not exist.
 def _ensure_role(db: Session, name: str) -> Role:
     """Return the role named ``name``, creating it when it is missing.
 
@@ -81,6 +83,8 @@ def _ensure_role(db: Session, name: str) -> Role:
     return role
 
 
+# Creates the demo accounts (owner, staff, viewer) if they are missing. Accounts that
+# already exist are not changed.
 def seed_demo_users(db: Session) -> list[User]:
     """Create any missing demo account and return every demo user.
 
@@ -115,6 +119,7 @@ def seed_demo_users(db: Session) -> list[User]:
     return users
 
 
+# Runs the seeding and prints the demo usernames and passwords.
 def main() -> None:
     """Seed the demo accounts and print the credentials for the demo."""
     db = SessionLocal()

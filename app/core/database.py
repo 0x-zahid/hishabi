@@ -30,6 +30,8 @@ SessionLocal = sessionmaker(
 )
 
 
+# Opens a database session for one request, and always closes it when the request is
+# done.
 def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency yielding a request-scoped database session."""
     db = SessionLocal()

@@ -11,6 +11,7 @@
 
 import { apiRequest } from './client';
 
+// Gets the list of products. Empty filters are left out of the URL.
 /**
  * List products.
  *
@@ -27,6 +28,7 @@ export async function getProducts(params = {}) {
   return apiRequest(`/api/v1/products${qs ? `?${qs}` : ''}`);
 }
 
+// Sends a new product to the server to save.
 /**
  * Create a product.
  */
@@ -37,6 +39,7 @@ export async function createProduct(payload) {
   });
 }
 
+// Sends the changes of one product to the server.
 /**
  * Update a product. Only the fields sent are changed.
  */

@@ -50,14 +50,17 @@ CASH = "cash"
 CREDIT = "credit"
 
 
+# Makes an HTTP error with a short code and a message for the user.
 def _error(status_code: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "message": message})
 
 
+# Rounds a money value to 2 decimal places (like 12.50).
 def _money(value: Decimal) -> Decimal:
     return value.quantize(MONEY_PLACES, rounding=ROUND_HALF_UP)
 
 
+# Rounds a quantity to 3 decimal places (like 1.250 kg).
 def _quantity(value: Decimal) -> Decimal:
     return value.quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)
 
@@ -67,6 +70,8 @@ def _quantity(value: Decimal) -> Decimal:
 # ---------------------------------------------------------------------------
 
 
+# Saves a sale safely. If any step fails, everything is undone (rollback), so no half-
+# saved sale is left.
 def record_sale(
     db: Session, body: SaleCreate, user_id: int, ip_address: str | None = None
 ) -> Sale:
@@ -83,6 +88,9 @@ def record_sale(
     return sale
 
 
+# Does the real sale work step by step: check the input, check the customer, lock the
+# products, check the stock, work out the totals, save the sale and its items, reduce
+# the stock and write the audit log.
 def _record_sale(
     db: Session, body: SaleCreate, user_id: int, ip_address: str | None
 ) -> Sale:
@@ -295,6 +303,7 @@ def _record_sale(
 # ---------------------------------------------------------------------------
 
 
+# Finds one sale by its id, or gives a 'not found' error.
 def get_sale(db: Session, sale_id: int) -> Sale:
     """Return the sale with its items, or raise 404."""
     sale = db.query(Sale).filter(Sale.id == sale_id).first()
@@ -303,6 +312,7 @@ def get_sale(db: Session, sale_id: int) -> Sale:
     return sale
 
 
+# Finds sales that match the filters, newest first, and also counts how many there are.
 def list_sales(
     db: Session,
     *,
@@ -332,6 +342,7 @@ def list_sales(
     return items, total
 
 
+# Turns a sale and its items into a simple dictionary, ready to send as JSON.
 def to_summary(sale: Sale) -> dict[str, Any]:
     """Flatten a sale (with its lines) for the list endpoint."""
     return {
@@ -361,6 +372,7 @@ def to_summary(sale: Sale) -> dict[str, Any]:
     }
 
 
+# Same as to_summary, but also adds the payments of the sale.
 def to_detail(sale: Sale) -> dict[str, Any]:
     """Flatten a sale with its lines and its payments."""
     data = to_summary(sale)

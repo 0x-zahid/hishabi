@@ -81,6 +81,7 @@ AI_UNAVAILABLE_MESSAGE = (
 )
 
 
+# Makes an HTTP error with a short code, a message and any extra info.
 def _error(status_code: int, code: str, message: str, **extra: Any) -> HTTPException:
     """Build the project's error shape with an optional extra flag."""
     detail: dict[str, Any] = {"code": code, "message": message}
@@ -88,19 +89,23 @@ def _error(status_code: int, code: str, message: str, **extra: Any) -> HTTPExcep
     return HTTPException(status_code=status_code, detail=detail)
 
 
+# Rounds a money value to 2 decimal places (like 12.50).
 def _money(value: Decimal) -> Decimal:
     return value.quantize(MONEY_PLACES, rounding=ROUND_HALF_UP)
 
 
+# Rounds a quantity to 3 decimal places (like 1.250 kg).
 def _quantity(value: Decimal) -> Decimal:
     return value.quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)
 
 
+# Makes a name easy to compare: removes extra spaces and makes it lower case.
 def _normalise(name: str) -> str:
     """Fold a name for comparison: trimmed and lower case."""
     return name.strip().lower()
 
 
+# Makes search text safe for a database LIKE search (escapes %, _ and \).
 def _like_pattern(term: str) -> str:
     """Escape the wildcards of a LIKE pattern."""
     return term.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -111,6 +116,7 @@ def _like_pattern(term: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+# Gives the start time and end time of today.
 def _today_window() -> tuple[datetime, datetime]:
     """Return the half-open window [start, end) of the server's local day."""
     today = date.today()
@@ -118,6 +124,8 @@ def _today_window() -> tuple[datetime, datetime]:
     return start, start + timedelta(days=1)
 
 
+# Counts how many AI requests this user made today. Requests that failed because the AI
+# was down are not counted.
 def count_requests_today(db: Session, user_id: int) -> int:
     """Count the user's AI requests of today that count against the limit.
 
@@ -139,6 +147,7 @@ def count_requests_today(db: Session, user_id: int) -> int:
     return int(count)
 
 
+# Gives how many AI requests were used today, the daily limit, and how many are left.
 def get_usage(db: Session, user_id: int) -> dict[str, int]:
     """Return the user's usage of the daily limit."""
     limit = max(0, int(settings.AI_DAILY_LIMIT))
@@ -151,6 +160,8 @@ def get_usage(db: Session, user_id: int) -> dict[str, int]:
 # ---------------------------------------------------------------------------
 
 
+# Finds names that look close to the given name, to help when there is no exact match.
+# It tries the full name first, then each word.
 def _suggestions(db: Session, model: type, term: str) -> list[ProposalSuggestion]:
     """Return the closest rows for a name that did not match exactly.
 
@@ -188,6 +199,8 @@ def _suggestions(db: Session, model: type, term: str) -> list[ProposalSuggestion
     return [ProposalSuggestion(id=row.id, name=row.name) for row in candidates[:MAX_SUGGESTIONS]]
 
 
+# Looks for a customer with exactly this name. If none is found, it gives close
+# suggestions instead.
 def _match_customer(
     db: Session, name: str
 ) -> tuple[Customer | None, list[ProposalSuggestion], str | None]:
@@ -212,6 +225,8 @@ def _match_customer(
     return customer, [], None
 
 
+# Looks for a product with exactly this name. If none is found, it gives close
+# suggestions instead.
 def _match_product(
     db: Session, name: str
 ) -> tuple[Product | None, list[ProposalSuggestion], str | None]:
@@ -236,6 +251,7 @@ def _match_product(
 # ---------------------------------------------------------------------------
 
 
+# Adds up quantity x price for every item. We never trust the total that the AI gives.
 def compute_total(items: list[dict[str, Any]]) -> Decimal:
     """Recompute the total from the item list.
 
@@ -249,6 +265,9 @@ def compute_total(items: list[dict[str, Any]]) -> Decimal:
     return _money(total)
 
 
+# Turns the AI's answer into a draft sale: match the customer and products, check
+# quantities and prices, work out the total and paid amount, and list warnings for
+# things the user must fix.
 def build_proposal(
     db: Session, extracted: AIExtractedData
 ) -> tuple[SaleProposal, list[ProposalWarning]]:
@@ -392,6 +411,7 @@ def build_proposal(
 # ---------------------------------------------------------------------------
 
 
+# Saves one row in the AI request log table.
 def _log_request(
     db: Session,
     *,
@@ -418,6 +438,8 @@ def _log_request(
     return row
 
 
+# Main AI flow: check the daily limit, ask the AI, read and check its answer, build the
+# draft sale, and save a log row.
 def parse_sale_sentence(
     db: Session, user_id: int, text: str, ip_address: str | None = None
 ) -> tuple[AIRequestLog, SaleProposal, list[ProposalWarning], int]:
@@ -522,6 +544,8 @@ def parse_sale_sentence(
     return row, proposal, warnings, remaining
 
 
+# Picks the first wrong field from a validation error and writes it in a short, readable
+# way.
 def _first_field_error(exc: ValidationError) -> str:
     """Return the first invalid field of a validation error, named for the user."""
     errors = exc.errors()
@@ -538,6 +562,7 @@ def _first_field_error(exc: ValidationError) -> str:
 # ---------------------------------------------------------------------------
 
 
+# Finds one AI request of this user. Another user's request is shown as 'not found'.
 def get_request(db: Session, user_id: int, request_id: int) -> AIRequestLog:
     """Return one of the user's own requests, or raise 404.
 
@@ -558,6 +583,7 @@ def get_request(db: Session, user_id: int, request_id: int) -> AIRequestLog:
     return row
 
 
+# Reads the saved draft sale and its warnings back from a log row.
 def stored_proposal(row: AIRequestLog) -> tuple[SaleProposal | None, list[ProposalWarning]]:
     """Read the proposal and the warnings back out of a stored row."""
     if not row.extracted_data:
@@ -576,6 +602,8 @@ def stored_proposal(row: AIRequestLog) -> tuple[SaleProposal | None, list[Propos
 # ---------------------------------------------------------------------------
 
 
+# Gives the name of a new customer to create, but only if the user asked for it. Checks
+# the name is not empty or too long.
 def _new_customer_name(body: AIConfirmRequest) -> str | None:
     """Return the cleaned name of the customer to create, or ``None``.
 
@@ -601,6 +629,8 @@ def _new_customer_name(body: AIConfirmRequest) -> str | None:
     return name
 
 
+# Uses an active customer with this name if one exists, or makes a new one. It does not
+# commit; it is saved with the sale.
 def _get_or_create_customer(
     db: Session, name: str, user_id: int, ip_address: str | None
 ) -> tuple[Customer, bool]:
@@ -649,6 +679,8 @@ def _get_or_create_customer(
     return customer, True
 
 
+# Checks the edited draft again on the server and turns it into a normal sale request.
+# The total is worked out again here.
 def _proposal_to_sale_body(body: AIConfirmRequest) -> SaleCreate:
     """Re-validate the edited proposal and turn it into a sale body.
 
@@ -733,6 +765,9 @@ def _proposal_to_sale_body(body: AIConfirmRequest) -> SaleCreate:
     )
 
 
+# Turns a confirmed draft into a real sale: check it, create the customer if needed,
+# mark the request as confirmed, write an audit log, and save the sale with the normal
+# sale service.
 def confirm_request(
     db: Session,
     user_id: int,
@@ -820,6 +855,7 @@ def confirm_request(
     return sale
 
 
+# Builds the final draft that is kept in the log after the user confirms.
 def _confirmed_proposal(body: AIConfirmRequest, sale_body: SaleCreate) -> SaleProposal:
     """Build the stored proposal for a confirmed request."""
     return SaleProposal(
@@ -850,6 +886,7 @@ def _confirmed_proposal(body: AIConfirmRequest, sale_body: SaleCreate) -> SalePr
 # ---------------------------------------------------------------------------
 
 
+# Throws a draft away. A draft that is already confirmed cannot be rejected.
 def reject_request(db: Session, user_id: int, request_id: int) -> str:
     """Discard a proposal. Nothing is saved.
 
