@@ -229,12 +229,17 @@ class ConfirmCustomerIn(BaseModel):
 
     ``extra="ignore"`` lets the client send back the whole proposal object it
     holds, including the read-only ``matched`` and ``warning`` fields.
+
+    ``create`` with no ``id`` asks the server to add ``name`` as a new
+    customer in the same transaction as the sale, so a name the AI read that
+    is not in the database yet does not have to be added by hand first.
     """
 
     model_config = ConfigDict(extra="ignore")
 
     id: int | None = None
     name: str | None = None
+    create: bool = False
 
 
 class ConfirmProductIn(BaseModel):

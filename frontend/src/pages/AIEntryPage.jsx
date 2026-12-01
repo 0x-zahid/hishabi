@@ -62,17 +62,34 @@ function emptyManualItem() {
   return { product_id: '', quantity: '1.000', unit_price: '0.00' };
 }
 
+// The value of the customer option that adds the unmatched name as a new
+// customer when the sale is confirmed.
+const NEW_CUSTOMER = '__new__';
+
 /**
  * Build the editable form state out of the proposal the server sent.
  * Every field stays a string so the user can type into it.
+ *
+ * A customer name the AI read that is not in the database is offered as a
+ * new customer. It is chosen for the user unless similar customers exist, in
+ * which case the user picks one of them or the new customer on purpose, so a
+ * typo does not quietly create a duplicate.
  */
-function proposalToForm(proposal) {
+function proposalToForm(proposal, warnings = []) {
+  const matched = proposal.customer?.matched ?? false;
+  const unmatchedName = matched ? '' : (proposal.customer?.name ?? '');
+  const customerSuggestions =
+    warnings.find((warning) => warning.field === 'customer')?.suggestions || [];
   return {
     customer: {
       id: proposal.customer?.id ?? null,
       name: proposal.customer?.name ?? '',
-      matched: proposal.customer?.matched ?? false,
+      matched,
       warning: proposal.customer?.warning ?? null,
+      // The name the AI read, kept so the user can switch back to it.
+      unmatchedName,
+      create: !!unmatchedName && customerSuggestions.length === 0,
+      newName: unmatchedName,
     },
     items: (proposal.items || []).map((item) => ({
       product: {
@@ -115,7 +132,11 @@ function validateForm(form) {
     }
   });
 
-  if (form.payment_type === 'credit' && !form.customer.id) {
+  const creatingCustomer = form.customer.create && !form.customer.id;
+  if (creatingCustomer && !form.customer.newName.trim()) {
+    errors.push("Type the new customer's name.");
+  }
+  if (form.payment_type === 'credit' && !form.customer.id && !creatingCustomer) {
     errors.push('A credit sale must name the customer.');
   }
 
@@ -199,7 +220,7 @@ export default function AIEntryPage() {
     try {
       const data = await aiApi.parseSale(text);
       setRequestId(data.request_id);
-      setForm(proposalToForm(data.proposal));
+      setForm(proposalToForm(data.proposal, data.warnings || []));
       setWarnings(data.warnings || []);
       setAiUnavailable(false);
       setUsage({
@@ -244,9 +265,16 @@ export default function AIEntryPage() {
     setConfirming(true);
     setError('');
     setSuccess('');
+    const creatingCustomer = form.customer.create && !form.customer.id;
+    let customerPayload = null;
+    if (form.customer.id) {
+      customerPayload = { id: form.customer.id, name: form.customer.name };
+    } else if (creatingCustomer) {
+      customerPayload = { id: null, name: form.customer.newName.trim(), create: true };
+    }
     try {
       const sale = await aiApi.confirmRequest(requestId, {
-        customer: form.customer.id ? { id: form.customer.id, name: form.customer.name } : null,
+        customer: customerPayload,
         items: form.items.map((item) => ({
           product: { id: item.product.id, name: item.product.name },
           quantity: item.quantity,
@@ -256,12 +284,21 @@ export default function AIEntryPage() {
         paid_amount: form.paid_amount,
         total_amount: formatCents(total),
       });
-      setSuccess(`Sale #${sale.id} was recorded. Total BDT ${sale.total_amount}.`);
+      const knownBefore = customers.some((c) => c.id === sale.customer_id);
+      const customerNote =
+        creatingCustomer && !knownBefore
+          ? ` Customer "${form.customer.newName.trim()}" was added to the Customers page.`
+          : '';
+      setSuccess(`Sale #${sale.id} was recorded. Total BDT ${sale.total_amount}.${customerNote}`);
       setForm(null);
       setRequestId(null);
       setWarnings([]);
       setText('');
       loadUsage();
+      if (creatingCustomer) {
+        // The new customer must show up in the dropdowns for the next sale.
+        loadLookups();
+      }
     } catch (err) {
       setError(err.message || 'The sale could not be recorded.');
     } finally {
@@ -269,11 +306,25 @@ export default function AIEntryPage() {
     }
   };
 
-  const updateCustomer = (id, name) => {
-    setForm((prev) => ({
-      ...prev,
-      customer: { ...prev.customer, id: id ? Number(id) : null, name: name || '', matched: !!id },
-    }));
+  const updateCustomer = (value, name) => {
+    setForm((prev) => {
+      if (value === NEW_CUSTOMER) {
+        return {
+          ...prev,
+          customer: { ...prev.customer, id: null, name: '', matched: false, create: true },
+        };
+      }
+      return {
+        ...prev,
+        customer: {
+          ...prev.customer,
+          id: value ? Number(value) : null,
+          name: name || '',
+          matched: !!value,
+          create: false,
+        },
+      };
+    });
   };
 
   const updateItem = (index, patch) => {
@@ -447,27 +498,53 @@ export default function AIEntryPage() {
                 )}
               </div>
             ) : (
-              form.customer.name && (
+              form.customer.unmatchedName && (
                 <div style={{ fontSize: '0.9rem', color: 'var(--danger)', marginBottom: '0.35rem' }}>
-                  Not matched: &ldquo;{form.customer.name}&rdquo;
+                  Not in your customer list yet: &ldquo;{form.customer.unmatchedName}&rdquo;
                 </div>
               )
             )}
             <select
               className="form-select"
-              value={form.customer.id ?? ''}
+              value={form.customer.create ? NEW_CUSTOMER : (form.customer.id ?? '')}
               onChange={(e) => {
                 const chosen = customers.find((c) => String(c.id) === e.target.value);
                 updateCustomer(e.target.value, chosen?.name);
               }}
             >
               <option value="">-- no customer (walk-in) --</option>
+              <option value={NEW_CUSTOMER}>
+                {form.customer.unmatchedName
+                  ? `+ Add new customer "${form.customer.unmatchedName}"`
+                  : '+ Add a new customer'}
+              </option>
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.name}
                 </option>
               ))}
             </select>
+            {form.customer.create && (
+              <div style={{ marginTop: '0.5rem' }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  style={{ width: '100%' }}
+                  maxLength={120}
+                  placeholder="New customer's name"
+                  value={form.customer.newName}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      customer: { ...prev.customer, newName: e.target.value },
+                    }))
+                  }
+                />
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  This customer is added to the Customers page when you confirm the sale.
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Items */}

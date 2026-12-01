@@ -683,6 +683,127 @@ def test_a_failed_confirmation_leaves_the_request_open_for_a_retry(
 
 
 # ---------------------------------------------------------------------------
+# T5b - a customer the AI read but the shop does not know yet
+# ---------------------------------------------------------------------------
+
+
+def _confirm_new_customer(
+    client: TestClient,
+    token: str,
+    request_id: int,
+    product: Product,
+    name: str = "মাহিম",
+    quantity: str = "2.000",
+    payment_type: str = "cash",
+    paid_amount: str = "500.00",
+):
+    return client.post(
+        f"/api/v1/ai/requests/{request_id}/confirm",
+        headers=_auth(token),
+        json={
+            "customer": {"id": None, "name": name, "create": True},
+            "items": [
+                {
+                    "product": {"id": product.id, "name": product.name},
+                    "quantity": quantity,
+                    "unit_price": "250.00",
+                }
+            ],
+            "payment_type": payment_type,
+            "paid_amount": paid_amount,
+        },
+    )
+
+
+def test_confirm_adds_an_unknown_customer_and_sells_to_them(
+    client: TestClient, test_db_session: Session, fake_provider
+):
+    """An unmatched name is added as a customer in the sale's transaction."""
+    token = _login(client, test_db_session, "ai_new_customer", "staff")
+    product = _make_product(test_db_session, "Rice 5kg")
+
+    request_id = _parse(client, token).json()["request_id"]
+    response = _confirm_new_customer(client, token, request_id, product, name="  মাহিম  ")
+    assert response.status_code == 201, response.text
+
+    customer = test_db_session.query(Customer).one()
+    assert customer.name == "মাহিম"
+    assert customer.is_active is True
+    assert response.json()["customer_id"] == customer.id
+
+    # The new customer is audited like one created on the Customers page.
+    audit = (
+        test_db_session.query(AuditLog)
+        .filter(AuditLog.entity_type == "customer", AuditLog.action == "create")
+        .one()
+    )
+    assert audit.entity_id == customer.id
+
+
+def test_a_credit_sale_can_go_to_a_new_customer(
+    client: TestClient, test_db_session: Session, fake_provider
+):
+    """A credit sale needs a customer; one created on confirm is enough."""
+    token = _login(client, test_db_session, "ai_new_credit", "staff")
+    product = _make_product(test_db_session, "Rice 5kg")
+
+    request_id = _parse(client, token).json()["request_id"]
+    response = _confirm_new_customer(
+        client, token, request_id, product, payment_type="credit", paid_amount="100.00"
+    )
+    assert response.status_code == 201, response.text
+    data = response.json()
+    assert data["customer_id"] == test_db_session.query(Customer).one().id
+    assert data["due_amount"] == "400.00"
+
+
+def test_a_refused_sale_does_not_leave_a_new_customer_behind(
+    client: TestClient, test_db_session: Session, fake_provider
+):
+    """The customer shares the sale's transaction, so a refusal removes it."""
+    token = _login(client, test_db_session, "ai_new_refused", "staff")
+    product = _make_product(test_db_session, "Rice 5kg", stock="1.000")
+
+    request_id = _parse(client, token).json()["request_id"]
+    refused = _confirm_new_customer(
+        client, token, request_id, product, quantity="25.000", paid_amount="6250.00"
+    )
+    assert refused.status_code == 409, refused.text
+    assert test_db_session.query(Customer).count() == 0
+    assert test_db_session.query(Sale).count() == 0
+
+
+def test_a_new_customer_with_an_existing_name_reuses_that_customer(
+    client: TestClient, test_db_session: Session, fake_provider
+):
+    """Asking to create a name that already exists never makes a duplicate."""
+    token = _login(client, test_db_session, "ai_new_reuse", "staff")
+    existing = _make_customer(test_db_session, "Mahim")
+    product = _make_product(test_db_session, "Rice 5kg")
+
+    request_id = _parse(client, token).json()["request_id"]
+    response = _confirm_new_customer(client, token, request_id, product, name="mahim ")
+    assert response.status_code == 201, response.text
+    assert response.json()["customer_id"] == existing.id
+    assert test_db_session.query(Customer).count() == 1
+
+
+def test_a_new_customer_with_a_blank_name_is_refused(
+    client: TestClient, test_db_session: Session, fake_provider
+):
+    """A new customer must have a name; nothing is saved without one."""
+    token = _login(client, test_db_session, "ai_new_blank", "staff")
+    product = _make_product(test_db_session, "Rice 5kg")
+
+    request_id = _parse(client, token).json()["request_id"]
+    response = _confirm_new_customer(client, token, request_id, product, name="   ")
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "INVALID_CUSTOMER_NAME"
+    assert test_db_session.query(Customer).count() == 0
+    assert test_db_session.query(Sale).count() == 0
+
+
+# ---------------------------------------------------------------------------
 # T6 - reject
 # ---------------------------------------------------------------------------
 

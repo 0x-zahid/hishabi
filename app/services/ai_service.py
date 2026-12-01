@@ -71,6 +71,9 @@ QUANTITY_PLACES = Decimal("0.001")
 # How many candidates are offered when a name did not match.
 MAX_SUGGESTIONS = 5
 
+# The length of ``customers.name`` (docs/schema.md section 3.7).
+MAX_CUSTOMER_NAME_LENGTH = 120
+
 # The safe message the client gets when the provider is unusable. It tells the
 # user to fall back to the manual form (R4).
 AI_UNAVAILABLE_MESSAGE = (
@@ -573,6 +576,79 @@ def stored_proposal(row: AIRequestLog) -> tuple[SaleProposal | None, list[Propos
 # ---------------------------------------------------------------------------
 
 
+def _new_customer_name(body: AIConfirmRequest) -> str | None:
+    """Return the cleaned name of the customer to create, or ``None``.
+
+    A customer is only created when the user asked for it and did not pick an
+    existing one.
+    """
+    customer = body.customer
+    if customer is None or customer.id is not None or not customer.create:
+        return None
+    name = (customer.name or "").strip()
+    if not name:
+        raise _error(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "INVALID_CUSTOMER_NAME",
+            "customer.name: type the new customer's name.",
+        )
+    if len(name) > MAX_CUSTOMER_NAME_LENGTH:
+        raise _error(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "INVALID_CUSTOMER_NAME",
+            f"customer.name: must be at most {MAX_CUSTOMER_NAME_LENGTH} characters.",
+        )
+    return name
+
+
+def _get_or_create_customer(
+    db: Session, name: str, user_id: int, ip_address: str | None
+) -> tuple[Customer, bool]:
+    """Return the active customer with this name, creating it when missing.
+
+    An existing active customer with the same name (ignoring case and
+    surrounding whitespace) is reused, so pressing Confirm again after a
+    failed sale, or a customer added meanwhile, never makes a duplicate.
+
+    The row is only flushed: the sale service commits it together with the
+    sale, and its rollback removes it again if the sale fails.
+    """
+    existing = (
+        db.query(Customer)
+        .filter(
+            func.lower(func.trim(Customer.name)) == _normalise(name),
+            Customer.is_active.is_(True),
+        )
+        .order_by(Customer.id)
+        .first()
+    )
+    if existing is not None:
+        return existing, False
+
+    customer = Customer(name=name, is_active=True)
+    db.add(customer)
+    db.flush()
+    log_action(
+        db,
+        user_id=user_id,
+        action="create",
+        entity_type="customer",
+        entity_id=customer.id,
+        old_value=None,
+        new_value={
+            "name": customer.name,
+            "phone": None,
+            "email": None,
+            "address": None,
+            "note": None,
+            "is_active": True,
+            "source": "ai_entry",
+        },
+        ip_address=ip_address,
+    )
+    return customer, True
+
+
 def _proposal_to_sale_body(body: AIConfirmRequest) -> SaleCreate:
     """Re-validate the edited proposal and turn it into a sale body.
 
@@ -622,7 +698,13 @@ def _proposal_to_sale_body(body: AIConfirmRequest) -> SaleCreate:
         )
 
     customer_id = body.customer.id if body.customer is not None else None
-    if body.payment_type == "credit" and customer_id is None:
+    # A customer that will be created on confirm counts as named here; its id
+    # is filled in by ``confirm_request`` once the row exists.
+    if (
+        body.payment_type == "credit"
+        and customer_id is None
+        and _new_customer_name(body) is None
+    ):
         raise _error(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "CUSTOMER_REQUIRED",
@@ -686,6 +768,17 @@ def confirm_request(
 
     sale_body = _proposal_to_sale_body(body)
 
+    # A name the AI read that is not a customer yet is added now, after the
+    # rest of the proposal passed validation. It shares the sale's
+    # transaction, so a refused sale leaves no stray customer behind.
+    customer_created = False
+    new_name = _new_customer_name(body)
+    if new_name is not None:
+        customer, customer_created = _get_or_create_customer(
+            db, new_name, user_id, ip_address
+        )
+        sale_body = sale_body.model_copy(update={"customer_id": customer.id})
+
     # The row is marked before the sale is created, so both land in the same
     # transaction. If the sale fails, the rollback takes the mark with it and
     # the proposal can be tried again.
@@ -704,6 +797,8 @@ def confirm_request(
         entity_id=row.id,
         old_value=None,
         new_value={
+            "customer_id": sale_body.customer_id,
+            "customer_created": customer_created,
             "payment_type": sale_body.payment_type,
             "total_amount": str(sale_body.total_amount),
             "paid_amount": str(sale_body.paid_amount),
