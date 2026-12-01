@@ -40,7 +40,6 @@ from app.models.user import User
 from app.schemas.payment import PaymentCreate
 from app.schemas.sale import SaleCreate, SaleItemIn
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
