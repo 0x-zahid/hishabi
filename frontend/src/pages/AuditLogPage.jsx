@@ -14,6 +14,7 @@ export default function AuditLogPage() {
   const [dateTo, setDateTo] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   // Detail Modal
@@ -55,6 +56,24 @@ export default function AuditLogPage() {
       setError(err.message || 'Failed to fetch audit log detail.');
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  // Download the entries matching the current filters as a PDF or Excel file.
+  const handleExport = async (format) => {
+    try {
+      setExporting(true);
+      setError('');
+      await api.exportAuditLogs(format, {
+        action,
+        entity_type: entityType,
+        date_from: dateFrom,
+        date_to: dateTo,
+      });
+    } catch (err) {
+      setError(err.message || `Failed to export ${format.toUpperCase()}.`);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -130,6 +149,22 @@ export default function AuditLogPage() {
           disabled={loading}
         >
           {loading ? 'Filtering...' : 'Filter'}
+        </button>
+
+        <button
+          onClick={() => handleExport('pdf')}
+          className="btn btn-secondary"
+          disabled={loading || exporting}
+        >
+          {exporting ? 'Exporting...' : 'Download PDF'}
+        </button>
+
+        <button
+          onClick={() => handleExport('xlsx')}
+          className="btn btn-secondary"
+          disabled={loading || exporting}
+        >
+          {exporting ? 'Exporting...' : 'Download Excel'}
         </button>
       </div>
 

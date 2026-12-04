@@ -211,4 +211,15 @@ export const api = {
   getAuditDetail(id) {
     return apiRequest(`/api/v1/audit/${id}`);
   },
+
+  exportAuditLogs(format, params = {}) {
+    const cleanParams = { format };
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        cleanParams[k] = v;
+      }
+    });
+    const qs = new URLSearchParams(cleanParams).toString();
+    return downloadFile(`/api/v1/audit/export?${qs}`, `audit_log.${format}`);
+  },
 };
