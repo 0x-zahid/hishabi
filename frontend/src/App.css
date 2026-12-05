@@ -45,6 +45,16 @@
   --success-soft: #ecf8f3;
   --success-border: #bfe5d4;
   --success-ink: #075c43;
+  --warning-soft: #fff7ed;
+  --warning-ink: #9a3412;
+  --info-soft: #eff6ff;
+  --info-ink: #1e40af;
+
+  /* Form controls. */
+  --input-bg: #ffffff;
+  --placeholder: #97a6a0;
+  --border-hover: #b4c3bd;
+  --segment-bg: #e6ece9;
 
   --radius-sm: 6px;
   --radius: 8px;
@@ -58,6 +68,51 @@
     'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sidebar-width: 248px;
+}
+
+/* Dark theme: set by data-theme on <html> (see index.html and ThemeToggle). */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --primary: #1fa77b;
+  --primary-hover: #26b988;
+  --bg: #0b1512;
+  --card-bg: #121f1b;
+  --text: #e3eee9;
+  --text-muted: #93a8a0;
+  --border: #22332d;
+  --danger: #f0706a;
+  --success: #3fcf9b;
+  --warning: #f0a35a;
+
+  --brand-50: #12302a;
+  --brand-100: #17463a;
+
+  --surface-subtle: #0f1b17;
+  --surface-hover: #182a24;
+  --border-strong: #2d433b;
+  --label: #b5c7c0;
+
+  --danger-soft: #2c1615;
+  --danger-border: #5a2724;
+  --danger-ink: #f5a19c;
+  --success-soft: #11291f;
+  --success-border: #1f4a3a;
+  --success-ink: #7fdcb6;
+  --warning-soft: #2b1d10;
+  --warning-ink: #f4b77c;
+  --info-soft: #14213a;
+  --info-ink: #9db8f5;
+
+  --input-bg: #0f1b17;
+  --placeholder: #627a71;
+  --border-hover: #3c564c;
+  --segment-bg: #0f1b17;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+  --ring: 0 0 0 3px rgba(63, 207, 155, 0.3);
 }
 
 /* ---------------------------------------------------------------------------
@@ -523,7 +578,7 @@ tbody tr:hover td {
 }
 
 .btn-secondary {
-  background-color: #ffffff;
+  background-color: var(--card-bg);
   border-color: var(--border-strong);
   color: var(--text);
   box-shadow: var(--shadow-xs);
@@ -531,7 +586,7 @@ tbody tr:hover td {
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--surface-hover);
-  border-color: #bccac4;
+  border-color: var(--border-hover);
 }
 
 .btn-block {
@@ -573,7 +628,7 @@ tbody tr:hover td {
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background-color: #ffffff;
+  background-color: var(--input-bg);
   color: var(--text);
   font-size: 0.875rem;
   line-height: 1.25;
@@ -581,12 +636,12 @@ tbody tr:hover td {
 }
 
 .form-input::placeholder {
-  color: #97a6a0;
+  color: var(--placeholder);
 }
 
 .form-input:hover,
 .form-select:hover {
-  border-color: #b4c3bd;
+  border-color: var(--border-hover);
 }
 
 .form-input:focus,
@@ -715,7 +770,7 @@ textarea.form-input {
   max-height: 88vh;
   overflow-y: auto;
   padding: 1.5rem 1.75rem;
-  background: #ffffff;
+  background: var(--card-bg);
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
   animation: pop-in 0.18s ease-out;
@@ -908,7 +963,7 @@ pre {
   margin: 1.75rem 0 1.5rem;
   padding: 4px;
   border-radius: 10px;
-  background: #e6ece9;
+  background: var(--segment-bg);
 }
 
 .auth-tab-btn {
@@ -929,7 +984,7 @@ pre {
 }
 
 .auth-tab-btn.active {
-  background: #ffffff;
+  background: var(--card-bg);
   color: var(--text);
   box-shadow: 0 1px 3px rgba(16, 32, 27, 0.1), 0 1px 1px rgba(16, 32, 27, 0.04);
 }
@@ -1028,7 +1083,7 @@ pre {
   padding: 0.8rem 0.9rem;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--card-bg);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;

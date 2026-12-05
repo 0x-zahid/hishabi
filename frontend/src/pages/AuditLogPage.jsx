@@ -205,8 +205,8 @@ export default function AuditLogPage() {
                       borderRadius: 4,
                       fontSize: '0.75rem',
                       fontWeight: 600,
-                      background: log.action === 'create' ? '#ecfdf5' : log.action === 'delete' ? '#fef2f2' : '#eff6ff',
-                      color: log.action === 'create' ? '#065f46' : log.action === 'delete' ? '#991b1b' : '#1e40af',
+                      background: log.action === 'create' ? 'var(--success-soft)' : log.action === 'delete' ? 'var(--danger-soft)' : 'var(--info-soft)',
+                      color: log.action === 'create' ? 'var(--success-ink)' : log.action === 'delete' ? 'var(--danger-ink)' : 'var(--info-ink)',
                     }}>
                       {log.action}
                     </span>
@@ -288,7 +288,7 @@ export default function AuditLogPage() {
             </div>
 
             <div style={{ marginBottom: '1rem' }}>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                 State Before Change (old_value):
               </h3>
               <pre>
@@ -297,7 +297,7 @@ export default function AuditLogPage() {
             </div>
 
             <div>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                 State After Change (new_value):
               </h3>
               <pre>

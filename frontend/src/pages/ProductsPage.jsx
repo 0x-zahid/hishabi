@@ -224,8 +224,8 @@ export default function ProductsPage() {
                       {isLow ? (
                         <span
                           style={{
-                            background: '#fef2f2',
-                            color: '#b91c1c',
+                            background: 'var(--danger-soft)',
+                            color: 'var(--danger-ink)',
                             padding: '0.2rem 0.5rem',
                             borderRadius: 4,
                             fontSize: '0.75rem',
@@ -237,8 +237,8 @@ export default function ProductsPage() {
                       ) : (
                         <span
                           style={{
-                            background: '#ecfdf5',
-                            color: '#065f46',
+                            background: 'var(--success-soft)',
+                            color: 'var(--success-ink)',
                             padding: '0.2rem 0.5rem',
                             borderRadius: 4,
                             fontSize: '0.75rem',

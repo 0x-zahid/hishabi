@@ -78,6 +78,13 @@ const ICON_PATHS = {
       <path d="M21 12H9" />
     </>
   ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
 };
@@ -141,6 +148,20 @@ export default function Navbar() {
   const user = authStorage.getUser();
   const isOwner = isOwnerUser(user);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(
+    () => document.documentElement.getAttribute('data-theme') || 'light'
+  );
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('hishabi_theme', next);
+    } catch {
+      // Private mode can block storage; the theme still applies for this visit.
+    }
+    setTheme(next);
+  };
 
   // The small-screen menu closes when the page changes or on Escape.
   useEffect(() => {
@@ -215,6 +236,15 @@ export default function Navbar() {
             </div>
             <div className="user-role">{roleName}</div>
           </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="btn-icon"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+          </button>
           <button type="button" onClick={handleLogout} className="btn-icon" title="Log out" aria-label="Log out">
             <Icon name="logout" />
           </button>

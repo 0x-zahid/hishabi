@@ -179,8 +179,8 @@ export default function SalesPage() {
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         textTransform: 'capitalize',
-                        background: sale.payment_type === 'cash' ? '#ecfdf5' : '#fff7ed',
-                        color: sale.payment_type === 'cash' ? '#065f46' : '#9a3412',
+                        background: sale.payment_type === 'cash' ? 'var(--success-soft)' : 'var(--warning-soft)',
+                        color: sale.payment_type === 'cash' ? 'var(--success-ink)' : 'var(--warning-ink)',
                       }}
                     >
                       {sale.payment_type}
