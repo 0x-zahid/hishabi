@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, authStorage, getRoleName, homePathFor, isOwnerUser } from '../api/client';
+import ThemeToggle from '../components/ThemeToggle';
 
 // The seeded demo accounts, offered as one-click fills on the sign-in form.
 const DEMO_ACCOUNTS = [
@@ -251,6 +252,9 @@ export default function LoginPage() {
 
       {/* Form panel */}
       <main className="auth-main">
+        <div className="auth-theme">
+          <ThemeToggle variant="page" />
+        </div>
         <div className="auth-panel">
           <div className="auth-panel-head">
             <h1>{mode === 'signin' ? 'Welcome back' : 'Create an owner account'}</h1>
