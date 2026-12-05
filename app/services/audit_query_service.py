@@ -43,7 +43,11 @@ def sanitize_dict(data: Any) -> Any:
     return data
 
 
-def list_audit_logs(
+# Most rows one export file may hold, so a huge log cannot exhaust memory.
+MAX_EXPORT_ROWS = 5000
+
+
+def _filtered_query(
     db: Session,
     *,
     action: str | None = None,
@@ -51,10 +55,11 @@ def list_audit_logs(
     user_id: int | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[AuditLogSummaryOut], int]:
-    """Query audit logs, newest first, with optional filters."""
+):
+    """Build the audit query with the optional filters, newest first.
+
+    Shared by the list view and the export so both always show the same rows.
+    """
     query = db.query(AuditLog, User.username).outerjoin(User, AuditLog.user_id == User.id)
 
     if action:
@@ -69,6 +74,30 @@ def list_audit_logs(
     if date_to:
         end_dt = datetime.combine(date_to + timedelta(days=1), time.min)
         query = query.filter(AuditLog.created_at < end_dt)
+
+    return query
+
+
+def list_audit_logs(
+    db: Session,
+    *,
+    action: str | None = None,
+    entity_type: str | None = None,
+    user_id: int | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[AuditLogSummaryOut], int]:
+    """Query audit logs, newest first, with optional filters."""
+    query = _filtered_query(
+        db,
+        action=action,
+        entity_type=entity_type,
+        user_id=user_id,
+        date_from=date_from,
+        date_to=date_to,
+    )
 
     total = query.count()
     rows = (
@@ -92,6 +121,54 @@ def list_audit_logs(
                 created_at=log.created_at,
             )
         )
+    return items, total
+
+
+def list_audit_logs_for_export(
+    db: Session,
+    *,
+    action: str | None = None,
+    entity_type: str | None = None,
+    user_id: int | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> tuple[list[AuditLogDetailOut], int]:
+    """Return every matching entry (up to MAX_EXPORT_ROWS) with sanitized values.
+
+    The second value is the full match count, so the caller can tell the
+    reader when the file was cut short.
+    """
+    query = _filtered_query(
+        db,
+        action=action,
+        entity_type=entity_type,
+        user_id=user_id,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+    total = query.count()
+    rows = (
+        query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(MAX_EXPORT_ROWS)
+        .all()
+    )
+
+    items = [
+        AuditLogDetailOut(
+            id=log.id,
+            user_id=log.user_id,
+            username=uname,
+            action=log.action,
+            entity_type=log.entity_type,
+            entity_id=log.entity_id,
+            old_value=sanitize_dict(log.old_value),
+            new_value=sanitize_dict(log.new_value),
+            ip_address=log.ip_address,
+            created_at=log.created_at,
+        )
+        for log, uname in rows
+    ]
     return items, total
 
 

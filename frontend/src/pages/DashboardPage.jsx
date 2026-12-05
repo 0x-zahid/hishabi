@@ -105,7 +105,7 @@ export default function DashboardPage() {
                     <td style={{ color: 'var(--danger)', fontWeight: 700 }}>{p.current_stock}</td>
                     <td>{p.low_stock_threshold}</td>
                     <td>
-                      <span style={{ background: '#fef2f2', color: '#b91c1c', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
+                      <span style={{ background: 'var(--danger-soft)', color: 'var(--danger-ink)', padding: '0.2rem 0.5rem', borderRadius: 4, fontSize: '0.75rem', fontWeight: 600 }}>
                         LOW STOCK
                       </span>
                     </td>

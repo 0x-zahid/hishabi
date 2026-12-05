@@ -6,9 +6,9 @@ Complies with PROJECT_RULES.md:
 - Passwords and sensitive keys are stripped from responses.
 """
 
-from datetime import date
+from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_owner
@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.schemas.audit import AuditLogDetailOut, AuditLogListOut
 from app.schemas.common import ErrorResponse
-from app.services import audit_query_service
+from app.services import audit_query_service, export_service
 
 router = APIRouter(
     prefix="/api/v1/audit",
@@ -57,6 +57,72 @@ def list_audit_logs(
         limit=limit,
     )
     return AuditLogListOut(items=items, total=total)
+
+
+@router.get(
+    "/export",
+    summary="Download the filtered audit log as PDF or Excel (Owner only)",
+    responses={
+        200: {
+            "content": {
+                "application/pdf": {},
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+            },
+            "description": "Downloadable file stream.",
+        },
+        400: {"model": ErrorResponse},
+    },
+)
+def export_audit_logs(
+    format: str = Query("pdf", description="Export format ('pdf' or 'xlsx')"),
+    action: str | None = Query(None, max_length=40, description="Filter by action"),
+    entity_type: str | None = Query(None, max_length=40, description="Filter by entity"),
+    user_id: int | None = Query(None, gt=0, description="Filter by user id"),
+    date_from: date | None = Query(None, description="Start date (inclusive, YYYY-MM-DD)"),
+    date_to: date | None = Query(None, description="End date (inclusive, YYYY-MM-DD)"),
+    current_user: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    """Stream the audit entries matching the filters as an in-memory file.
+
+    Uses the same filters as the list endpoint, so the file matches what the
+    owner sees on screen. Sensitive keys are stripped before writing.
+    """
+    format = format.lower()
+    if format not in ("pdf", "xlsx"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_FORMAT",
+                "message": f"Format '{format}' is invalid. Must be 'pdf' or 'xlsx'.",
+            },
+        )
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_DATE_RANGE", "message": "date_from must be on or before date_to."},
+        )
+
+    filters = {
+        "action": action,
+        "entity_type": entity_type,
+        "user_id": user_id,
+        "date_from": date_from,
+        "date_to": date_to,
+    }
+    items, total = audit_query_service.list_audit_logs_for_export(db, **filters)
+    content, filename, media_type = export_service.export_audit_logs(
+        [item.model_dump() for item in items],
+        total,
+        filters,
+        datetime.now(),
+        format,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(

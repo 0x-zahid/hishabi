@@ -14,6 +14,7 @@ export default function AuditLogPage() {
   const [dateTo, setDateTo] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   // Detail Modal
@@ -55,6 +56,24 @@ export default function AuditLogPage() {
       setError(err.message || 'Failed to fetch audit log detail.');
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  // Download the entries matching the current filters as a PDF or Excel file.
+  const handleExport = async (format) => {
+    try {
+      setExporting(true);
+      setError('');
+      await api.exportAuditLogs(format, {
+        action,
+        entity_type: entityType,
+        date_from: dateFrom,
+        date_to: dateTo,
+      });
+    } catch (err) {
+      setError(err.message || `Failed to export ${format.toUpperCase()}.`);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -131,6 +150,22 @@ export default function AuditLogPage() {
         >
           {loading ? 'Filtering...' : 'Filter'}
         </button>
+
+        <button
+          onClick={() => handleExport('pdf')}
+          className="btn btn-secondary"
+          disabled={loading || exporting}
+        >
+          {exporting ? 'Exporting...' : 'Download PDF'}
+        </button>
+
+        <button
+          onClick={() => handleExport('xlsx')}
+          className="btn btn-secondary"
+          disabled={loading || exporting}
+        >
+          {exporting ? 'Exporting...' : 'Download Excel'}
+        </button>
       </div>
 
       {/* Table */}
@@ -170,8 +205,8 @@ export default function AuditLogPage() {
                       borderRadius: 4,
                       fontSize: '0.75rem',
                       fontWeight: 600,
-                      background: log.action === 'create' ? '#ecfdf5' : log.action === 'delete' ? '#fef2f2' : '#eff6ff',
-                      color: log.action === 'create' ? '#065f46' : log.action === 'delete' ? '#991b1b' : '#1e40af',
+                      background: log.action === 'create' ? 'var(--success-soft)' : log.action === 'delete' ? 'var(--danger-soft)' : 'var(--info-soft)',
+                      color: log.action === 'create' ? 'var(--success-ink)' : log.action === 'delete' ? 'var(--danger-ink)' : 'var(--info-ink)',
                     }}>
                       {log.action}
                     </span>
@@ -253,7 +288,7 @@ export default function AuditLogPage() {
             </div>
 
             <div style={{ marginBottom: '1rem' }}>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                 State Before Change (old_value):
               </h3>
               <pre>
@@ -262,7 +297,7 @@ export default function AuditLogPage() {
             </div>
 
             <div>
-              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                 State After Change (new_value):
               </h3>
               <pre>
