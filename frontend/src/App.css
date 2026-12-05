@@ -337,11 +337,59 @@ a {
   background: var(--brand-400);
 }
 
+/* Theme toggle: "sidebar" sits on the dark navigation, "page" on a normal surface. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.theme-toggle svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.theme-toggle--sidebar {
+  width: 100%;
+  margin-top: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b5c7c0;
+}
+
+.theme-toggle--sidebar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.theme-toggle--page {
+  border: 1px solid var(--border-strong);
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+}
+
+.theme-toggle--page:hover {
+  background: var(--surface-hover);
+}
+
+.theme-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
 .sidebar-user {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  margin-top: 1.5rem;
+  margin-top: 0.6rem;
   padding: 0.7rem 0.6rem 0.7rem 0.75rem;
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.04);
@@ -934,10 +982,17 @@ pre {
 }
 
 .auth-main {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 3rem 1.5rem;
+}
+
+.auth-theme {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
 }
 
 .auth-panel {
