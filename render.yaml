@@ -1,0 +1,56 @@
+# Render Blueprint for the Hishabi backend.
+# Put this file in the ROOT of the repository (next to requirements.txt).
+#
+# On Render:  New  ->  Blueprint  ->  pick this repository.
+# Render reads this file and creates the web service with the right commands.
+# The five values marked "sync: false" are typed once in the Render dashboard;
+# they are never written in this file, so no secret is pushed to GitHub.
+
+services:
+  - type: web
+    name: hishabi-backend
+    runtime: python
+    plan: free
+    region: singapore          # closest free region to Bangladesh
+    branch: main
+    healthCheckPath: /health
+
+    # Install, create the tables, and make sure the roles and the demo users
+    # exist. Running this on every deploy is safe: the seed leaves an account
+    # that already exists exactly as it is.
+    buildCommand: "pip install -r requirements.txt && alembic upgrade head && python -m app.db.seed_demo_users"
+
+    # Render gives the port in $PORT. The host must be 0.0.0.0, not 127.0.0.1.
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.4"
+
+      # ---- typed in the Render dashboard, never committed ----
+      - key: DATABASE_URL        # Neon string, with postgresql+psycopg:// in front
+        sync: false
+      - key: JWT_SECRET_KEY      # a NEW secret, not the one from your laptop
+        sync: false
+      - key: AI_API_KEY          # the Google AI Studio key
+        sync: false
+      - key: CORS_ORIGINS        # your Vercel address, added in the last step
+        sync: false
+      # The demo passwords are in the public repository, so a deployed site
+      # MUST override them here or anyone can log in as the owner.
+      - key: DEMO_OWNER_PASSWORD
+        sync: false
+      - key: DEMO_STAFF_PASSWORD
+        sync: false
+      - key: DEMO_VIEWER_PASSWORD
+        sync: false
+
+      # ---- safe to keep here ----
+      - key: AI_MODEL
+        value: "gemini-2.0-flash"
+      - key: AI_DAILY_LIMIT
+        value: "20"
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+      - key: REFRESH_TOKEN_EXPIRE_DAYS
+        value: "7"
