@@ -225,8 +225,8 @@ To build the frontend for production, run `npm run build`; the output goes to
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `owner` | `owner_pass123` | Owner |
-| `staff` | `staff_pass123` | Staff |
+| `owner` | `Hishab@Owner2026` | Owner |
+| `staff` | `Hishab@Staff2026` | Staff |
 | `viewer` | `viewer_pass123` | Viewer |
 
 The sign-in page also has one-click buttons for these accounts. To use other passwords, set
@@ -275,8 +275,18 @@ All settings are read from environment variables (or `.env`) in
 | `AI_API_KEY` | *(empty)* | Google Gemini API key. Empty turns AI entry off. |
 | `AI_MODEL` | `gemini-2.0-flash` | Gemini model name. |
 | `AI_DAILY_LIMIT` | `20` | AI requests allowed per user per day. |
-| `DEMO_OWNER_PASSWORD` | `owner_pass123` | Password for the demo `owner` account. |
-| `DEMO_STAFF_PASSWORD` | `staff_pass123` | Password for the demo `staff` account. |
+| `SHOP_NAME` | `Hishabi Shop` | Shop name used in reminder emails. |
+| `SMTP_HOST` | *(empty)* | Mail server for reminder emails. Empty writes the emails to the server log instead of sending them. |
+| `SMTP_PORT` | `587` | Mail server port. |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | *(empty)* | Mail server login. For Gmail, use an app password. |
+| `SMTP_USE_TLS` | `true` | Use STARTTLS when talking to the mail server. |
+| `EMAIL_FROM` | `Hishabi <no-reply@hishabi.local>` | Sender shown on reminder emails. |
+| `OWNER_EMAIL` | *(empty)* | The only address low-stock emails go to: the shop owner. |
+| `REMINDERS_ENABLED` | `true` | Turn the automatic low-stock reminder on or off. |
+| `REMINDER_INTERVAL_MINUTES` | `1440` | How often the automatic low-stock reminder runs (1440 = once a day). |
+| `LOW_STOCK_ALERT_ON_SALE` | `true` | Email the owner as soon as a sale takes a product down to its low-stock level. |
+| `DEMO_OWNER_PASSWORD` | `Hishab@Owner2026` | Password for the demo `owner` account. |
+| `DEMO_STAFF_PASSWORD` | `Hishab@Staff2026` | Password for the demo `staff` account. |
 | `DEMO_VIEWER_PASSWORD` | `viewer_pass123` | Password for the demo `viewer` account. |
 
 **Frontend (`frontend/.env`)**
@@ -314,6 +324,15 @@ and response bodies is at **`/docs`** while the backend is running.
 | Reports | `GET /reports/daily`, `/monthly`, `/dues`, `/profit`, `GET /reports/{type}/export?format=pdf\|xlsx` | Reports and their PDF or Excel export. |
 | Audit | `GET /audit`, `GET /audit/{id}` | The audit log. |
 | Dashboard | `GET /dashboard/summary` | The owner's summary figures. |
+| Reminders | `GET /reminders/status`, `POST /reminders/low-stock` | Owner only: send the low-stock reminder email now. |
+
+**Low-stock email reminder.** While the backend runs, it emails the list of low-stock
+products to the owner, and only to the owner (`OWNER_EMAIL`), once every
+`REMINDER_INTERVAL_MINUTES`. A sale that takes a product down to its
+low-stock level also emails the owner straight away. The code is in
+[app/services/reminder_service.py](app/services/reminder_service.py),
+[app/services/reminder_scheduler.py](app/services/reminder_scheduler.py) and
+[app/services/email_service.py](app/services/email_service.py).
 
 A list response looks like `{"items": [...], "total": 42}`. A single item is returned as the
 object itself.

@@ -5,8 +5,8 @@ import ThemeToggle from '../components/ThemeToggle';
 
 // The seeded demo accounts, offered as one-click fills on the sign-in form.
 const DEMO_ACCOUNTS = [
-  { role: 'Owner', username: 'owner', password: 'owner_pass123' },
-  { role: 'Staff', username: 'staff', password: 'staff_pass123' },
+  { role: 'Owner', username: 'owner', password: 'Hishab@Owner2026' },
+  { role: 'Staff', username: 'staff', password: 'Hishab@Staff2026' },
 ];
 
 // Line icons, drawn on a 24px grid with the stroke set by <Icon>.
@@ -73,7 +73,7 @@ export default function LoginPage() {
 
   // Sign In Form State
   const [loginUsername, setLoginUsername] = useState('owner');
-  const [loginPassword, setLoginPassword] = useState('owner_pass123');
+  const [loginPassword, setLoginPassword] = useState('Hishab@Owner2026');
 
   // Sign Up Form State
   const [fullName, setFullName] = useState('');

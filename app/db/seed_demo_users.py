@@ -17,8 +17,8 @@ Passwords are never hardcoded in this file. Each one is read from an
 environment variable, with a demo-only default so the script runs out of the
 box::
 
-    DEMO_OWNER_PASSWORD  (default: owner_pass123)
-    DEMO_STAFF_PASSWORD  (default: staff_pass123)
+    DEMO_OWNER_PASSWORD  (default: Hishab@Owner2026)
+    DEMO_STAFF_PASSWORD  (default: Hishab@Staff2026)
     DEMO_VIEWER_PASSWORD (default: viewer_pass123)
 
 Set them in the environment (or in ``.env``) to use different ones. The
@@ -48,8 +48,8 @@ DEMO_USERS: list[tuple[str, str, str, str]] = [
 
 # Fallbacks used when the environment variable is not set.
 DEFAULT_PASSWORDS: dict[str, str] = {
-    "DEMO_OWNER_PASSWORD": "owner_pass123",
-    "DEMO_STAFF_PASSWORD": "staff_pass123",
+    "DEMO_OWNER_PASSWORD": "Hishab@Owner2026",
+    "DEMO_STAFF_PASSWORD": "Hishab@Staff2026",
     "DEMO_VIEWER_PASSWORD": "viewer_pass123",
 }
 

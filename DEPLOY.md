@@ -69,7 +69,7 @@ Nothing else to do here. The tables are created automatically in Step 2.
    Do not reuse the secret from your laptop's `.env`, and never put any of
    these values in a file you push to GitHub.
 
-   The three demo passwords matter: the defaults (`owner_pass123` and the
+   The three demo passwords matter: the defaults (`Hishab@Owner2026` and the
    others) are written in the public repository, so without your own values
    anyone who finds the site can log in as the owner.
 

@@ -15,9 +15,10 @@ Sales are immutable: there is no update and no delete. A mistake is corrected
 with a reversing entry.
 """
 
+import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
@@ -25,7 +26,9 @@ from app.core.database import get_db
 from app.models.user import User
 from app.schemas.common import ErrorResponse
 from app.schemas.sale import SaleCreate, SaleListOut, SaleOut
-from app.services import sale_service
+from app.services import reminder_service, sale_service
+
+logger = logging.getLogger("hishabi.reminders")
 
 router = APIRouter(
     prefix="/api/v1/sales",
@@ -54,6 +57,7 @@ require_owner_or_staff = require_roles("owner", "staff")
 def create_sale(
     body: SaleCreate,
     request: Request,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(require_owner_or_staff),
     db: Session = Depends(get_db),
 ):
@@ -65,6 +69,18 @@ def create_sale(
     """
     ip = request.client.host if request.client else None
     sale = sale_service.record_sale(db, body, current_user.id, ip)
+
+    # Low-stock email alert: if this sale took a product down to its low-stock level,
+    # email the owner. The emails are sent after the response, so the cashier never
+    # waits for the mail server. The sale is already saved, so a problem here is only
+    # logged and never turns a good sale into an error.
+    try:
+        alerts = reminder_service.low_stock_alert_for_sale(db, sale)
+        if alerts:
+            background_tasks.add_task(reminder_service.send_emails, alerts)
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not prepare the low-stock alert for sale %s.", sale.id)
+
     return sale_service.to_detail(sale)
 
 
