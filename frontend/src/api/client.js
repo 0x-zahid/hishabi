@@ -170,6 +170,16 @@ export const api = {
     return apiRequest('/api/v1/dashboard/summary');
   },
 
+  // Low-stock email reminder (lab final Q2): the owner can send it right now, on
+  // top of the automatic runs on the server.
+  sendLowStockReminder() {
+    return apiRequest('/api/v1/reminders/low-stock', { method: 'POST' });
+  },
+
+  getReminderStatus() {
+    return apiRequest('/api/v1/reminders/status');
+  },
+
   // Reports
   getDailyReport(dateStr) {
     return apiRequest(`/api/v1/reports/daily?date=${dateStr}`);

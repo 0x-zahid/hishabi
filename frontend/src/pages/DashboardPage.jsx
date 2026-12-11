@@ -23,6 +23,40 @@ export default function DashboardPage() {
     loadSummary();
   }, []);
 
+  // Low-stock email reminder (lab final Q2). The server already sends it
+  // automatically; this button lets the owner send it right now and see what happened.
+  const [reminderBusy, setReminderBusy] = useState('');
+  const [reminderMessage, setReminderMessage] = useState('');
+  const [reminderError, setReminderError] = useState('');
+
+  // Turns the server's reminder summary into one readable sentence.
+  const describeReminder = (label, result) => {
+    if (result.skipped_reason && result.recipients.length === 0) {
+      return `${label}: ${result.skipped_reason}`;
+    }
+    const delivered = result.sent + result.logged;
+    let text = `${label}: emailed ${delivered} recipient(s)`;
+    if (result.recipients.length) text += ` (${result.recipients.join(', ')})`;
+    if (result.logged > 0) text += '. SMTP is not set, so the email was written to the server log';
+    if (result.failed > 0) text += `. ${result.failed} email(s) failed`;
+    return `${text}.`;
+  };
+
+  // Emails the low-stock list to the owner right now.
+  const sendReminder = async (kind) => {
+    setReminderBusy(kind);
+    setReminderMessage('');
+    setReminderError('');
+    try {
+      const result = await api.sendLowStockReminder();
+      setReminderMessage(describeReminder('Low-stock reminder', result));
+    } catch (err) {
+      setReminderError(err.message || 'Could not send the reminder.');
+    } finally {
+      setReminderBusy('');
+    }
+  };
+
   if (loading) {
     return (
       <div className="state-box">
@@ -48,6 +82,33 @@ export default function DashboardPage() {
       <div className="page-header">
         <h1 className="page-title">Owner Dashboard</h1>
         <p className="page-subtitle">Real-time overview of your shop's operations</p>
+      </div>
+
+      {/* Low-stock email reminder: send it to the owner right now */}
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <div className="card-title">Low-Stock Email Reminder</div>
+        <p className="card-subtext" style={{ marginBottom: '0.75rem' }}>
+          Sent automatically by the server. Use these buttons to send one right now.
+        </p>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => sendReminder('low-stock')}
+            disabled={reminderBusy !== ''}
+          >
+            {reminderBusy === 'low-stock' ? 'Sending...' : 'Email low-stock list to owner'}
+          </button>
+        </div>
+        {reminderMessage && (
+          <div className="success-banner" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
+            {reminderMessage}
+          </div>
+        )}
+        {reminderError && (
+          <div className="error-banner" style={{ marginTop: '0.75rem', marginBottom: 0 }}>
+            {reminderError}
+          </div>
+        )}
       </div>
 
       {/* Top Metric Cards */}

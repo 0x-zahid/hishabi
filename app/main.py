@@ -3,6 +3,8 @@
 Complies with PROJECT_RULES.md.
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,14 +20,26 @@ from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.payments import router as payments_router
 from app.api.v1.products import router as products_router
 from app.api.v1.purchases import router as purchases_router
+from app.api.v1.reminders import router as reminders_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.sales import router as sales_router
 from app.api.v1.stock import router as stock_router
 from app.api.v1.suppliers import router as suppliers_router
 from app.api.v1.users import router as users_router
 from app.core.config import settings
+from app.services import reminder_scheduler
+
+
+# Starts the automatic low-stock email reminder to the owner when the server starts, and stops them when the server shuts down.
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = reminder_scheduler.start()
+    yield
+    await reminder_scheduler.stop(task)
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="Hishabi API",
     version="1.0.0",
     description="Backend API for Hishabi inventory and business management.",
@@ -102,6 +116,8 @@ app.include_router(ai_router)
 app.include_router(reports_router)
 app.include_router(audit_router)
 app.include_router(dashboard_router)
+# Lab final Q2 (Zahid): low-stock email reminder to the owner.
+app.include_router(reminders_router)
 
 
 # ---------------------------------------------------------------------------

@@ -46,6 +46,28 @@ class Settings(BaseSettings):
 
     # Domain
     DEFAULT_CURRENCY: str = "BDT"
+    SHOP_NAME: str = "Hishabi Shop"
+
+    # Email (SMTP). With SMTP_HOST empty, no email leaves the server: every
+    # reminder is written to the server log instead, so the feature can be
+    # demonstrated without a mail account.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_USE_TLS: bool = True
+    EMAIL_FROM: str = "Hishabi <no-reply@hishabi.local>"
+
+    # The only address low-stock emails are sent to: the shop owner.
+    OWNER_EMAIL: str = ""
+
+    # Automatic reminders. The scheduler runs the low-stock reminder once every
+    # REMINDER_INTERVAL_MINUTES (default: once a day).
+    REMINDERS_ENABLED: bool = True
+    REMINDER_INTERVAL_MINUTES: int = 1440
+    # Send the owner an alert the moment a sale takes a product down to its
+    # low-stock threshold, without waiting for the next scheduled run.
+    LOW_STOCK_ALERT_ON_SALE: bool = True
 
     # Reads the list of websites that may call this API (CORS). It works with a JSON
     # list or with plain text split by commas.
