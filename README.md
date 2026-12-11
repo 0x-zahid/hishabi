@@ -225,8 +225,8 @@ To build the frontend for production, run `npm run build`; the output goes to
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `owner` | `owner_pass123` | Owner |
-| `staff` | `staff_pass123` | Staff |
+| `owner` | `Hishab@Owner2026` | Owner |
+| `staff` | `Hishab@Staff2026` | Staff |
 | `viewer` | `viewer_pass123` | Viewer |
 
 The sign-in page also has one-click buttons for these accounts. To use other passwords, set
@@ -275,8 +275,8 @@ All settings are read from environment variables (or `.env`) in
 | `AI_API_KEY` | *(empty)* | Google Gemini API key. Empty turns AI entry off. |
 | `AI_MODEL` | `gemini-2.0-flash` | Gemini model name. |
 | `AI_DAILY_LIMIT` | `20` | AI requests allowed per user per day. |
-| `DEMO_OWNER_PASSWORD` | `owner_pass123` | Password for the demo `owner` account. |
-| `DEMO_STAFF_PASSWORD` | `staff_pass123` | Password for the demo `staff` account. |
+| `DEMO_OWNER_PASSWORD` | `Hishab@Owner2026` | Password for the demo `owner` account. |
+| `DEMO_STAFF_PASSWORD` | `Hishab@Staff2026` | Password for the demo `staff` account. |
 | `DEMO_VIEWER_PASSWORD` | `viewer_pass123` | Password for the demo `viewer` account. |
 
 **Frontend (`frontend/.env`)**
